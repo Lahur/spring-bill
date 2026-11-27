@@ -19,9 +19,6 @@ bill:
     monthly-summary-cron: "0 0 2 1 * *"
     bank-statement-cron: "0 0 3 * * *"
     sync-lookback-weeks: 1
-  path:
-    pos: /data/pos
-    accounts-statement: /data/accounts-statement
 
 logging:
   level:

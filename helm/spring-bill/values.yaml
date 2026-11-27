@@ -37,11 +37,3 @@ vault:
   tokenSecret:
     name: vault-token
     key: token
-
-bill:
-  pos:
-    path: /data/pos
-    storage: 20Gi
-  accountsStatement:
-    path: /data/accounts-statement
-    storage: 20Gi

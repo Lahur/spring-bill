@@ -19,6 +19,8 @@ repositories {
 
 dependencies {
 	implementation(platform("org.springdoc:springdoc-openapi-bom:3.0.3"))
+	implementation(platform("software.amazon.awssdk:bom:2.55.0"))
+	implementation("software.amazon.awssdk:s3")
 	implementation("org.springframework.boot:spring-boot-starter-webmvc")
 	implementation("org.springframework.boot:spring-boot-starter-actuator")
 	implementation("io.micrometer:micrometer-registry-prometheus")

@@ -19,7 +19,13 @@ applied before installing this chart.
     spring.datasource.url="jdbc:postgresql://postgres:5432/spring_bill" \
     spring.datasource.username="postgres" \
     spring.datasource.password="<value from the kubectl command above>" \
-    spring.security.oauth2.resourceserver.jwt.issuer-uri="https://<keycloak-host>/realms/<realm-name>"
+    spring.security.oauth2.resourceserver.jwt.issuer-uri="https://<keycloak-host>/realms/<realm-name>" \
+    bill.r2.account-id="<Cloudflare account id>" \
+    bill.r2.access-key="<R2 API token access key id>" \
+    bill.r2.secret-key="<R2 API token secret access key>"
+
+(Uploaded bill PDFs live in the Cloudflare R2 bucket "spring-bill" - override with
+bill.r2.bucket - not on a volume.)
 
 (Add/replace keys to match whatever spring.* properties the app actually
 needs at runtime - these are not otherwise defined anywhere in the jar for the

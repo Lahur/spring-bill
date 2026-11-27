@@ -6,6 +6,7 @@ import hr.bill.spring_bill.dto.web.BillReportType;
 import hr.bill.spring_bill.exception.NotFoundException;
 import hr.bill.spring_bill.mapper.PosTransactionMapper;
 import hr.bill.spring_bill.model.PosTransactionEntity;
+import hr.bill.spring_bill.service.R2StorageService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.pdfbox.io.IOUtils;
@@ -16,7 +17,6 @@ import org.springframework.stereotype.Component;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.nio.file.Path;
 import java.util.UUID;
 
 @Slf4j
@@ -29,6 +29,8 @@ public class PosStrategy implements DocumentStrategy {
     private final PosTransactionMapper posTransactionMapper;
 
     private final BillPdfClient billPdfClient;
+
+    private final R2StorageService r2StorageService;
 
     @Override
     public BillReportType getType() {
@@ -44,7 +46,7 @@ public class PosStrategy implements DocumentStrategy {
         byte[] reportContent = billPdfClient.renderPosTransaction(posTransactionMapper.toPosTransactionRequest(entity));
         byte[] content = entity.getBillPath() == null
                 ? reportContent
-                : mergeWithBill(reportContent, Path.of(entity.getBillPath()));
+                : mergeWithBill(reportContent, r2StorageService.download(entity.getBillPath()));
 
         return BillDocument.builder()
                 .content(content)
@@ -61,13 +63,13 @@ public class PosStrategy implements DocumentStrategy {
         posTransactionRepository.save(entity);
     }
 
-    private byte[] mergeWithBill(byte[] reportContent, Path billPath) {
+    private byte[] mergeWithBill(byte[] reportContent, byte[] billContent) {
         try {
             PDFMergerUtility merger = new PDFMergerUtility();
             ByteArrayOutputStream mergedOutput = new ByteArrayOutputStream();
             merger.setDestinationStream(mergedOutput);
             merger.addSource(new RandomAccessReadBuffer(reportContent));
-            merger.addSource(billPath.toFile());
+            merger.addSource(new RandomAccessReadBuffer(billContent));
             merger.mergeDocuments(IOUtils.createMemoryOnlyStreamCache());
             return mergedOutput.toByteArray();
         } catch (IOException e) {

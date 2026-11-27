@@ -3,7 +3,8 @@
 # application-dev.yaml). The bill.eposlovanje/pondi/f1-web/ais-eposlovanje/hub/mail-bill base-urls below are
 # overridden at runtime by AbstractIntegrationTest's @DynamicPropertySource to point at the
 # eposlovanje-mock/hub-bill/mail-bill-test containers. API keys live per tenant in tenant_api_key
-# (seeded by AbstractIntegrationTest). bill.path.* and every bill.schedule.* cron below are read
+# (seeded by AbstractIntegrationTest). bill.r2.* is overridden the same way to point at an
+# S3Mock container. Every bill.schedule.* cron below are read
 # strictly (@Value / @Scheduled(cron = "${...}")), so they're required even though tests don't
 # trigger the schedules.
 spring:
@@ -13,9 +14,12 @@ spring:
 
 bill:
   api-key-encryption-key: "dGVzdC1vbmx5LWFwaS1rZXktZW5jcnlwdGlvbi1rZXk="
-  path:
-    pos: "/tmp/spring-bill-test/pos"
-    accounts-statement: "/tmp/spring-bill-test/accounts-statement"
+  r2:
+    bucket: "spring-bill-test"
+    endpoint: "http://localhost:9"
+    region: "us-east-1"
+    access-key: "test"
+    secret-key: "test"
   schedule:
     sync-cron: "0 30 1 * * *"
     delete-cron: "0 0 1 1 * *"

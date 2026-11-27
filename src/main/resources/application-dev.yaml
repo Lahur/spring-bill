@@ -22,7 +22,4 @@ bill:
     monthly-summary-cron: "0 0 2 1 * *"
     bank-statement-cron: "0 0 3 * * *"
     sync-lookback-weeks: 156
-  path:
-    pos: /home/lahur/Documents/pos
-    accounts-statement: /home/lahur/Documents/accounts-statement
 

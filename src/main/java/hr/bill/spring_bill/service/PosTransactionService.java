@@ -10,15 +10,9 @@ import hr.bill.spring_bill.model.PosTransactionEntity;
 import hr.bill.spring_bill.service.document.PosStrategy;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.IOException;
-import java.io.UncheckedIOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.List;
 import java.util.UUID;
 
@@ -37,8 +31,7 @@ public class PosTransactionService {
 
     private final PosStrategy posStrategy;
 
-    @Value("${bill.path.pos}")
-    private String posPath;
+    private final R2StorageService r2StorageService;
 
     public List<PosTransactionResponse> findAll() {
         log.debug("Fetching all POS transactions");
@@ -55,7 +48,7 @@ public class PosTransactionService {
         }
         PosTransactionEntity entity = posTransactionRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("POS transaction not found for id: " + id));
-        entity.setBillPath(storeFile(file, id).toString());
+        entity.setBillPath(r2StorageService.upload("pos/" + id + ".pdf", file));
         PosTransactionEntity saved = posTransactionRepository.save(entity);
         log.info("Uploaded PDF for POS transaction {}", id);
         return posTransactionMapper.toPosTransactionResponse(saved);
@@ -66,17 +59,5 @@ public class PosTransactionService {
                 .bankTransaction(BankTransactionEntity.builder().id(bt.getId()).build())
                 .build()).toList();
         posTransactionRepository.saveAll(posTransactions);
-    }
-
-    private Path storeFile(MultipartFile file, UUID id) {
-        try {
-            Path dir = Path.of(posPath);
-            Files.createDirectories(dir);
-            Path target = dir.resolve(id + ".pdf");
-            Files.copy(file.getInputStream(), target, StandardCopyOption.REPLACE_EXISTING);
-            return target;
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
     }
 }

@@ -38,6 +38,10 @@ import hr.bill.spring_bill.mapper.TenantMapper;
 import hr.bill.spring_bill.model.TenantEntity;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
+import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
+import software.amazon.awssdk.regions.Region;
+import software.amazon.awssdk.services.s3.S3Client;
 
 import java.io.IOException;
 import java.math.BigDecimal;
@@ -85,11 +89,28 @@ public abstract class AbstractIntegrationTest {
     static final GenericContainer<?> mailBill = new GenericContainer<>(MAIL_BILL_IMAGE)
             .withExposedPorts(MAIL_BILL_APP_PORT, MAILHOG_API_PORT);
 
+    private static final String R2_TEST_BUCKET = "spring-bill-test";
+
+    private static final int S3_MOCK_PORT = 9090;
+
+    /** S3-compatible stand-in for Cloudflare R2; it accepts any credentials. */
+    static final GenericContainer<?> s3Mock = new GenericContainer<>(DockerImageName.parse("adobe/s3mock:4.7.0"))
+            .withExposedPorts(S3_MOCK_PORT);
+
     static {
         postgres.start();
         eposlovanjeMock.start();
         hubBill.start();
         mailBill.start();
+        s3Mock.start();
+        try (S3Client s3 = S3Client.builder()
+                .endpointOverride(URI.create(s3MockUrl()))
+                .region(Region.US_EAST_1)
+                .credentialsProvider(StaticCredentialsProvider.create(AwsBasicCredentials.create("test", "test")))
+                .forcePathStyle(true)
+                .build()) {
+            s3.createBucket(b -> b.bucket(R2_TEST_BUCKET));
+        }
     }
 
     protected static String eposlovanjeMockBaseUrl() {
@@ -104,6 +125,10 @@ public abstract class AbstractIntegrationTest {
         return "http://" + mailBill.getHost() + ":" + mailBill.getMappedPort(MAIL_BILL_APP_PORT);
     }
 
+    private static String s3MockUrl() {
+        return "http://" + s3Mock.getHost() + ":" + s3Mock.getMappedPort(S3_MOCK_PORT);
+    }
+
     private static String mailhogApiBaseUrl() {
         return "http://" + mailBill.getHost() + ":" + mailBill.getMappedPort(MAILHOG_API_PORT);
     }
@@ -116,6 +141,8 @@ public abstract class AbstractIntegrationTest {
         registry.add("bill.ais-eposlovanje.base-url", () -> eposlovanjeMockBaseUrl() + "/ais");
         registry.add("bill.hub-url", AbstractIntegrationTest::hubBillBaseUrl);
         registry.add("bill.mail-bill.base-url", AbstractIntegrationTest::mailBillBaseUrl);
+        registry.add("bill.r2.endpoint", AbstractIntegrationTest::s3MockUrl);
+        registry.add("bill.r2.bucket", () -> R2_TEST_BUCKET);
     }
 
     @MockitoBean
