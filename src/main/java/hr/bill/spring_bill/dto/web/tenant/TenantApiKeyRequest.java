@@ -17,10 +17,6 @@ public record TenantApiKeyRequest(
         String pondiApiKey,
 
         @Schema(description = "AIS eposlovanje API key")
-        String aisEposlovanjeApiKey,
-
-        @Schema(description = "Tenant id in hub-bill, selects the tenant's PDF templates; blank uses hub-bill's bundled ones",
-                example = "tehnomodus")
-        String hubTenantId
+        String aisEposlovanjeApiKey
 ) {
 }

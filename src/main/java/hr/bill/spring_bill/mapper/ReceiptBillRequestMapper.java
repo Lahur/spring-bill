@@ -1,5 +1,6 @@
 package hr.bill.spring_bill.mapper;
 
+import hr.bill.spring_bill.dto.bill_pdf.common.HubAssetUrls;
 import hr.bill.spring_bill.dto.bill_pdf.common.BillPdfItemDto;
 import hr.bill.spring_bill.dto.bill_pdf.request.BillRequest;
 import hr.bill.spring_bill.dto.eposlovanje.f1_web.common.ReceiptItemDto;
@@ -37,7 +38,8 @@ public interface ReceiptBillRequestMapper {
     @Mapping(target = "paymentDays", expression = "java(paymentDays(receiptDto))")
     @Mapping(target = "zki", source = "receiptDto.zki")
     @Mapping(target = "jir", source = "receiptDto.jir")
-    BillRequest toBillRequest(ReceiptDto receiptDto, String pdf417Image);
+    @Mapping(target = "assets", source = "assets")
+    BillRequest toBillRequest(ReceiptDto receiptDto, String pdf417Image, HubAssetUrls assets);
 
     default List<BillPdfItemDto> toPdfItems(List<ReceiptItemDto> items) {
         return items == null ? List.of() : items.stream()

@@ -1,6 +1,8 @@
 package hr.bill.spring_bill.service.document;
 
 import hr.bill.spring_bill.clients.bill_pdf.BillPdfClient;
+import hr.bill.spring_bill.model.enums.HubAssetType;
+import hr.bill.spring_bill.service.TenantHubAssetService;
 import hr.bill.spring_bill.clients.eposlovanje.EposlovanjeClient;
 import hr.bill.spring_bill.clients.eposlovanje.params.DocumentListParams;
 import hr.bill.spring_bill.clients.eposlovanje_util.EposlovanjeUtilClient;
@@ -61,6 +63,8 @@ public class IngoingStrategy implements BillStrategy {
     private final EposlovanjeUtilClient eposlovanjeUtilClient;
 
     private final BillPdfClient billPdfClient;
+
+    private final TenantHubAssetService tenantHubAssetService;
 
     private final UblXmlService ublXmlService;
 
@@ -153,7 +157,7 @@ public class IngoingStrategy implements BillStrategy {
                         .build();
             }
         }
-        IncomingInvoiceRequest incomingInvoiceRequest = ublInvoiceMapper.toIncomingInvoiceRequest(ublInvoice);
+        IncomingInvoiceRequest incomingInvoiceRequest = ublInvoiceMapper.toIncomingInvoiceRequest(ublInvoice, tenantHubAssetService.assetUrls(HubAssetType.INGOING_BILL, HubAssetType.LOGO));
         return BillDocument.builder()
                 .content(billPdfClient.renderIncomingInvoice(incomingInvoiceRequest))
                 .filename(ublInvoice.getId().replace("/", "-").replace("\\", "-"))

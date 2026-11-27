@@ -9,9 +9,11 @@ import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.GetObjectRequest;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
+import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.time.Duration;
 
 /** Stores uploaded bill PDFs in the Cloudflare R2 bucket; entities keep the returned object key. */
 @Slf4j
@@ -20,6 +22,8 @@ import java.io.UncheckedIOException;
 public class R2StorageService {
 
     private final S3Client r2Client;
+
+    private final S3Presigner r2Presigner;
 
     private final R2Properties r2Properties;
 
@@ -49,5 +53,14 @@ public class R2StorageService {
                 .asByteArray();
         log.debug("Downloaded {} ({} bytes) from R2", key, content.length);
         return content;
+    }
+
+    /** A URL anyone can GET {@code key} from until {@code ttl} runs out, without R2 credentials. */
+    public String presignGet(String key, Duration ttl) {
+        return r2Presigner.presignGetObject(request -> request
+                        .signatureDuration(ttl)
+                        .getObjectRequest(get -> get.bucket(r2Properties.bucket()).key(key)))
+                .url()
+                .toString();
     }
 }

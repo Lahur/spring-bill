@@ -1,5 +1,6 @@
 package hr.bill.spring_bill.mapper;
 
+import hr.bill.spring_bill.dto.bill_pdf.common.HubAssetUrls;
 import hr.bill.spring_bill.dto.bill_pdf.common.*;
 import hr.bill.spring_bill.dto.bill_pdf.request.BillWithDetailsRequest;
 import hr.bill.spring_bill.dto.bill_pdf.request.IncomingInvoiceRequest;
@@ -43,7 +44,8 @@ public interface UblInvoiceMapper {
     @Mapping(target = "zki", ignore = true)
     @Mapping(target = "jir", ignore = true)
     @Mapping(target = "details", source = "ublInvoice")
-    BillWithDetailsRequest toBillWithDetailsRequest(UblInvoice ublInvoice, String pdf417Image);
+    @Mapping(target = "assets", source = "assets")
+    BillWithDetailsRequest toBillWithDetailsRequest(UblInvoice ublInvoice, String pdf417Image, HubAssetUrls assets);
 
     default List<BillPdfItemDto> toPdfItems(List<UblInvoiceLine> lines) {
         return lines == null ? List.of() : lines.stream()
@@ -127,16 +129,17 @@ public interface UblInvoiceMapper {
     // IncomingInvoiceRequest
     // -------------------------------------------------------------------------
 
-    @Mapping(source = "id", target = "invoiceId")
-    @Mapping(source = "documentCurrencyCode", target = "currencyCode")
+    @Mapping(source = "inv.id", target = "invoiceId")
+    @Mapping(source = "inv.documentCurrencyCode", target = "currencyCode")
     @Mapping(target = "deliveryDate", ignore = true)
-    @Mapping(source = "accountingSupplierParty", target = "supplier")
-    @Mapping(source = "accountingCustomerParty", target = "customer")
-    @Mapping(source = "paymentMeans", target = "paymentMeans")
+    @Mapping(source = "inv.accountingSupplierParty", target = "supplier")
+    @Mapping(source = "inv.accountingCustomerParty", target = "customer")
+    @Mapping(source = "inv.paymentMeans", target = "paymentMeans")
     @Mapping(target = "taxTotal", expression = "java(toIncomingTaxTotal(inv.getTaxTotal()))")
-    @Mapping(source = "legalMonetaryTotal", target = "monetaryTotal")
-    @Mapping(source = "invoiceLines", target = "lines")
-    IncomingInvoiceRequest toIncomingInvoiceRequest(UblInvoice inv);
+    @Mapping(source = "inv.legalMonetaryTotal", target = "monetaryTotal")
+    @Mapping(source = "inv.invoiceLines", target = "lines")
+    @Mapping(target = "assets", source = "assets")
+    IncomingInvoiceRequest toIncomingInvoiceRequest(UblInvoice inv, HubAssetUrls assets);
 
     @Mapping(target = "name", expression = "java(legalName(outer.getParty()))")
     @Mapping(source = "party.partyLegalEntity.companyId", target = "oib")

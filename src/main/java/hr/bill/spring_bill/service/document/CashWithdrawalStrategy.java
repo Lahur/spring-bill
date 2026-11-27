@@ -1,6 +1,8 @@
 package hr.bill.spring_bill.service.document;
 
 import hr.bill.spring_bill.clients.bill_pdf.BillPdfClient;
+import hr.bill.spring_bill.model.enums.HubAssetType;
+import hr.bill.spring_bill.service.TenantHubAssetService;
 import hr.bill.spring_bill.model.TenantEntity;
 import hr.bill.spring_bill.service.TenantService;
 import hr.bill.spring_bill.dao.CashWithdrawalBalanceRepository;
@@ -38,6 +40,8 @@ public class CashWithdrawalStrategy implements DocumentStrategy {
 
     private final BillPdfClient billPdfClient;
 
+    private final TenantHubAssetService tenantHubAssetService;
+
     private final TenantService tenantService;
 
     @Override
@@ -68,6 +72,8 @@ public class CashWithdrawalStrategy implements DocumentStrategy {
                 .purpose("materijalni troškovi")
                 .recipientName(tenant.getContactName())
                 .year(formatYear(entity.getBankTransaction().getTransactionDate()))
+                .assets(tenantHubAssetService.assetUrls(
+                        HubAssetType.DEFAULT_SIGNATURE, HubAssetType.DEFAULT_SIGNATURE_WITH_STAMP))
                 .build());
         byte[] deposit = billPdfClient.renderDeposit(DepositRequest.builder()
                 .depositNumber(String.valueOf(depositNumber))
@@ -78,6 +84,8 @@ public class CashWithdrawalStrategy implements DocumentStrategy {
                 .place(tenant.getCity())
                 .day(formatDate(entity.getBankTransaction().getTransactionDate()))
                 .year(formatYear(entity.getBankTransaction().getTransactionDate()))
+                .assets(tenantHubAssetService.assetUrls(
+                        HubAssetType.DEFAULT_SIGNATURE, HubAssetType.DEFAULT_SIGNATURE_WITH_STAMP))
                 .build());
 
         return BillDocument.builder()

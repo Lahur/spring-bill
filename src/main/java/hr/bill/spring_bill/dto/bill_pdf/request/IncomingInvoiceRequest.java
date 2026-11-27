@@ -1,6 +1,7 @@
 package hr.bill.spring_bill.dto.bill_pdf.request;
 
 import hr.bill.spring_bill.dto.bill_pdf.common.*;
+import hr.bill.spring_bill.dto.bill_pdf.common.HubAssetUrls;
 import lombok.Builder;
 
 import java.util.List;
@@ -21,5 +22,6 @@ public record IncomingInvoiceRequest(
         IncomingPaymentMeansDto paymentMeans,
         IncomingTaxTotalDto taxTotal,
         MonetaryTotalDto monetaryTotal,
-        List<InvoiceLineDto> lines
+        List<InvoiceLineDto> lines,
+        HubAssetUrls assets
 ) {}

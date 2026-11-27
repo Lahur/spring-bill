@@ -1,5 +1,6 @@
 package hr.bill.spring_bill.dto.bill_pdf.request;
 
+import hr.bill.spring_bill.dto.bill_pdf.common.HubAssetUrls;
 import lombok.Builder;
 
 @Builder
@@ -15,5 +16,6 @@ public record DepositRequest(
         String year,
         String liquidator,
         String cashier,
-        String payerSignature
+        String payerSignature,
+        HubAssetUrls assets
 ) {}

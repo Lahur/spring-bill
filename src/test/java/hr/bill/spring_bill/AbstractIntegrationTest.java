@@ -213,8 +213,6 @@ public abstract class AbstractIntegrationTest {
                 .f1WebApiKey("test-f1-web-key")
                 .pondiApiKey("test-pondi-key")
                 .aisEposlovanjeApiKey("test-ais-key")
-                // No hubTenantId: hub-bill here runs with no DB_HOST, so it has no tenant table and a
-                // real x-tenant-id 400s (see BillPdfClientConfig); without it hub-bill uses its bundled templates.
                 .build());
     }
 

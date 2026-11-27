@@ -1,6 +1,7 @@
 package hr.bill.spring_bill.dto.bill_pdf.request;
 
 import hr.bill.spring_bill.dto.bill_pdf.common.BillPdfItemDto;
+import hr.bill.spring_bill.dto.bill_pdf.common.HubAssetUrls;
 import lombok.Builder;
 
 import java.util.List;
@@ -24,5 +25,6 @@ public record BillRequest(
         Long paymentDays,
         String pdf417Image,
         String zki,
-        String jir
+        String jir,
+        HubAssetUrls assets
 ) {}

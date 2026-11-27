@@ -1,6 +1,8 @@
 package hr.bill.spring_bill.service.document;
 
 import hr.bill.spring_bill.clients.bill_pdf.BillPdfClient;
+import hr.bill.spring_bill.model.enums.HubAssetType;
+import hr.bill.spring_bill.service.TenantHubAssetService;
 import hr.bill.spring_bill.clients.eposlovanje_util.EposlovanjeUtilClient;
 import hr.bill.spring_bill.clients.f1_web.F1WebClient;
 import hr.bill.spring_bill.model.TenantEntity;
@@ -64,6 +66,8 @@ public class F1OutgoingStrategy implements BillStrategy {
     private final EposlovanjeUtilClient eposlovanjeUtilClient;
 
     private final BillPdfClient billPdfClient;
+
+    private final TenantHubAssetService tenantHubAssetService;
 
     private final PaymentInfoMapper paymentInfoMapper;
 
@@ -164,7 +168,7 @@ public class F1OutgoingStrategy implements BillStrategy {
         ApiResponse apiResponse = eposlovanjeUtilClient.generatePdf417(paymentInfoMapper.toPaymentInfo(
                 tenant, receiptDto, "HR00"));
 
-        BillRequest billRequest = receiptBillRequestMapper.toBillRequest(receiptDto, apiResponse.message());
+        BillRequest billRequest = receiptBillRequestMapper.toBillRequest(receiptDto, apiResponse.message(), tenantHubAssetService.assetUrls(HubAssetType.OUTGOING_BILL, HubAssetType.LOGO));
         return BillDocument.builder()
                 .filename(receiptDto.formattedReceiptNumber().replace("/", "-").replace("\\", "-"))
                 .content(billPdfClient.renderBill(billRequest))

@@ -1,5 +1,6 @@
 package hr.bill.spring_bill.mapper;
 
+import hr.bill.spring_bill.dto.bill_pdf.common.HubAssetUrls;
 import hr.bill.spring_bill.dto.bill_pdf.common.*;
 import hr.bill.spring_bill.dto.bill_pdf.request.BillWithDetailsRequest;
 import hr.bill.spring_bill.dto.eposlovanje.enums.DocumentType;
@@ -120,7 +121,9 @@ public interface BillInfoEntityMapper {
     @Mapping(target = "zki", ignore = true)
     @Mapping(target = "jir", ignore = true)
     @Mapping(target = "details", expression = "java(toBillDetailsDto(bill, info, items))")
-    BillWithDetailsRequest toBillWithDetailsRequest(BillEntity bill, BillInfoEntity info, List<BillItemEntity> items, String pdf417Image);
+    @Mapping(target = "assets", source = "assets")
+    BillWithDetailsRequest toBillWithDetailsRequest(BillEntity bill, BillInfoEntity info, List<BillItemEntity> items, String pdf417Image,
+                                                    HubAssetUrls assets);
 
     @Mapping(target = "billNumber", source = "bill.fullBillId")
     @Mapping(target = "billDate", expression = "java(dateStr(info.getMainBillDate()))")

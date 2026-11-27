@@ -34,8 +34,4 @@ public class TenantApiKeyEntity extends TenantScopedEntity {
     @Column(name = "ais_eposlovanje_api_key")
     @Convert(converter = ApiKeyEncryptionConverter.class)
     private String aisEposlovanjeApiKey;
-
-    /** Sent to hub-bill as x-tenant-id to pick the tenant's PDF templates; blank uses hub-bill's bundled ones. */
-    @Column(name = "hub_tenant_id")
-    private String hubTenantId;
 }
