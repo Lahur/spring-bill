@@ -20,7 +20,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** Verifies the X-Tenant-Id header is enforced and that one tenant never sees another tenant's rows. */
+/** Verifies the X-Tenant-Id header is enforced (and must be the caller's tenant) and that one tenant never sees another tenant's rows. */
 class TenantIsolationIT extends AbstractIntegrationTest {
 
     private static final UUID OTHER_TENANT_ID = UUID.fromString("22222222-2222-2222-2222-222222222222");
@@ -42,6 +42,19 @@ class TenantIsolationIT extends AbstractIntegrationTest {
         mockMvc.perform(get("/recipient").with(SecurityMockMvcRequestPostProcessors.jwt())
                         .header(TenantFilter.HEADER, "not-a-uuid"))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void requestForAnotherUsersTenantIsForbidden() throws Exception {
+        mockMvc.perform(get("/recipient").with(jwtFor(TEST_TENANT_ID, OTHER_TENANT_ID)))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void requestByUserWithoutTenantIsForbidden() throws Exception {
+        mockMvc.perform(get("/recipient").with(SecurityMockMvcRequestPostProcessors.jwt())
+                        .header(TenantFilter.HEADER, TEST_TENANT_ID.toString()))
+                .andExpect(status().isForbidden());
     }
 
     @Test

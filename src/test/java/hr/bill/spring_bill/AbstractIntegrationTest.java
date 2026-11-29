@@ -23,6 +23,7 @@ import org.testcontainers.utility.DockerImageName;
 import hr.bill.spring_bill.config.CognitoGroupsConverter;
 import hr.bill.spring_bill.config.tenant.TenantContext;
 import hr.bill.spring_bill.config.tenant.TenantFilter;
+import hr.bill.spring_bill.config.tenant.UserTenantResolver;
 import hr.bill.spring_bill.dao.BankStatementRepository;
 import hr.bill.spring_bill.dao.BankTransactionRepository;
 import hr.bill.spring_bill.dto.web.tenant.TenantDto;
@@ -228,11 +229,18 @@ public abstract class AbstractIntegrationTest {
         return jwtFor(TEST_TENANT_ID);
     }
 
-    /** An authenticated request for {@code tenantId}. */
+    /** An authenticated request by a user of {@code tenantId}, for that tenant. */
     protected static RequestPostProcessor jwtFor(UUID tenantId) {
+        return jwtFor(tenantId, tenantId);
+    }
+
+    /** An authenticated request by a user of {@code userTenantId}, sending {@code headerTenantId} in X-Tenant-Id. */
+    protected static RequestPostProcessor jwtFor(UUID userTenantId, UUID headerTenantId) {
         return request -> {
-            request.addHeader(TenantFilter.HEADER, tenantId.toString());
-            return SecurityMockMvcRequestPostProcessors.jwt().postProcessRequest(request);
+            request.addHeader(TenantFilter.HEADER, headerTenantId.toString());
+            return SecurityMockMvcRequestPostProcessors.jwt()
+                    .jwt(jwt -> jwt.claim(UserTenantResolver.TENANT_ATTRIBUTE, userTenantId.toString()))
+                    .postProcessRequest(request);
         };
     }
 

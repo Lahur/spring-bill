@@ -5,6 +5,9 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.core.annotation.Order;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
@@ -19,6 +22,8 @@ import java.util.UUID;
  * The admin tenant API ({@value #TENANT_API}) ignores the header: {@code POST /tenant} needs no tenant and
  * {@code /tenant/{tenantId}/**} binds the path id. Binding here, not in the controller, matters: open-in-view opens
  * the Hibernate session (and fixes its tenant) before the controller runs.
+ * The header must name the caller's own tenant ({@link UserTenantResolver}), otherwise the request is
+ * rejected with 403. The tenant API is exempt: it is ADMIN-only and manages any tenant.
  */
 @Component
 @Order(0)
@@ -29,6 +34,12 @@ public class TenantFilter extends OncePerRequestFilter {
     private static final String TENANT_API = "/tenant";
 
     private static final List<String> EXCLUDED_PREFIXES = List.of("/actuator", "/swagger-ui", "/v3/api-docs", "/scalar");
+
+    private final UserTenantResolver userTenants;
+
+    public TenantFilter(UserTenantResolver userTenants) {
+        this.userTenants = userTenants;
+    }
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
@@ -56,9 +67,19 @@ public class TenantFilter extends OncePerRequestFilter {
             response.sendError(HttpServletResponse.SC_BAD_REQUEST, "Header " + HEADER + " is required and must be a UUID");
             return;
         }
+        if (!belongsToCaller(tenantId.get())) {
+            response.sendError(HttpServletResponse.SC_FORBIDDEN, "Tenant " + tenantId.get() + " is not yours");
+            return;
+        }
         try (TenantContext.Scope ignored = TenantContext.bind(tenantId.get())) {
             chain.doFilter(request, response);
         }
+    }
+
+    private boolean belongsToCaller(UUID tenantId) {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        return authentication != null && authentication.getPrincipal() instanceof Jwt jwt
+                && userTenants.tenantOf(jwt).filter(tenantId::equals).isPresent();
     }
 
     private static String path(HttpServletRequest request) {
