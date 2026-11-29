@@ -1,12 +1,12 @@
 package hr.bill.spring_bill.service.document;
 
-import hr.bill.spring_bill.clients.bill_pdf.BillPdfClient;
+import hr.bill.spring_bill.service.HubBillRenderer;
 import hr.bill.spring_bill.dao.PosTransactionRepository;
 import hr.bill.spring_bill.dto.web.BillReportType;
 import hr.bill.spring_bill.exception.NotFoundException;
 import hr.bill.spring_bill.mapper.PosTransactionMapper;
 import hr.bill.spring_bill.model.PosTransactionEntity;
-import hr.bill.spring_bill.service.R2StorageService;
+import hr.bill.spring_bill.service.S3StorageService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.pdfbox.io.IOUtils;
@@ -28,9 +28,9 @@ public class PosStrategy implements DocumentStrategy {
 
     private final PosTransactionMapper posTransactionMapper;
 
-    private final BillPdfClient billPdfClient;
+    private final HubBillRenderer hubBillRenderer;
 
-    private final R2StorageService r2StorageService;
+    private final S3StorageService s3StorageService;
 
     @Override
     public BillReportType getType() {
@@ -43,10 +43,10 @@ public class PosStrategy implements DocumentStrategy {
         PosTransactionEntity entity = posTransactionRepository.findById(UUID.fromString(id))
                 .orElseThrow(() -> new NotFoundException("POS transaction not found for id: " + id));
 
-        byte[] reportContent = billPdfClient.renderPosTransaction(posTransactionMapper.toPosTransactionRequest(entity));
+        byte[] reportContent = hubBillRenderer.renderPosTransaction(posTransactionMapper.toPosTransactionRequest(entity));
         byte[] content = entity.getBillPath() == null
                 ? reportContent
-                : mergeWithBill(reportContent, r2StorageService.download(entity.getBillPath()));
+                : mergeWithBill(reportContent, s3StorageService.download(entity.getBillPath()));
 
         return BillDocument.builder()
                 .content(content)

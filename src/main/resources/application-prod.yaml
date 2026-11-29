@@ -1,18 +1,16 @@
+# Production runs on AWS ECS. Everything environment-specific (datasource, issuer-uri, security.client-ids, hub-url,
+# bill.s3.*, bill.mail.queue-url, client base-urls, api-key-encryption-key) comes in as environment
+# variables, partly injected from Secrets Manager by the task definition (see k8s_pulumi/pulumi_aws_ecs).
 spring:
-  config:
-    import: "optional:vault://"
   application:
     name: spring-bill
-  cloud:
-    vault:
-      uri: ${VAULT_ADDR}
-      authentication: TOKEN
-      token: ${VAULT_TOKEN}
-      kv:
-        enabled: true
-        backend: secret
 
 bill:
+  hub:
+    render-to-storage: true
+    sign-requests: true
+  mail:
+    transport: sqs
   schedule:
     sync-cron: "0 30 1 * * *"
     delete-cron: "0 0 1 1 * *"

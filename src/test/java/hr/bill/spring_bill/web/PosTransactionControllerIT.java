@@ -6,7 +6,7 @@ import hr.bill.spring_bill.dto.web.pos.PosTransactionResponse;
 import hr.bill.spring_bill.model.BankTransactionEntity;
 import hr.bill.spring_bill.model.PosTransactionEntity;
 import hr.bill.spring_bill.model.enums.CreditDebitIndicator;
-import hr.bill.spring_bill.service.R2StorageService;
+import hr.bill.spring_bill.service.S3StorageService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.mock.web.MockMultipartFile;
@@ -29,7 +29,7 @@ class PosTransactionControllerIT extends AbstractIntegrationTest {
     private PosTransactionRepository posTransactionRepository;
 
     @Autowired
-    private R2StorageService r2StorageService;
+    private S3StorageService s3StorageService;
 
     @Test
     void uploadingAPdfMarksTheTransactionAsHavingABill() throws Exception {
@@ -45,7 +45,7 @@ class PosTransactionControllerIT extends AbstractIntegrationTest {
         assertThat(uploaded.hasBill()).isTrue();
         String billPath = posTransactionRepository.findById(entity.getId()).orElseThrow().getBillPath();
         assertThat(billPath).isEqualTo("pos/" + entity.getId() + ".pdf");
-        assertThat(r2StorageService.download(billPath)).isEqualTo(pdf.getBytes());
+        assertThat(s3StorageService.download(billPath)).isEqualTo(pdf.getBytes());
 
         PosTransactionResponse[] listed = objectMapper.readValue(mockMvc.perform(get("/pos-transaction").with(jwt()))
                 .andExpect(status().isOk())

@@ -19,7 +19,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-/** The current tenant's hub-bill templates/images: files in R2, only their keys in the database. */
+/** The current tenant's hub-bill templates/images: files in S3, only their keys in the database. */
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -30,7 +30,7 @@ public class TenantHubAssetService {
 
     private final TenantHubAssetRepository tenantHubAssetRepository;
 
-    private final R2StorageService r2StorageService;
+    private final S3StorageService s3StorageService;
 
     public List<TenantHubAssetResponse> findAll() {
         log.debug("Fetching hub assets for tenant {}", TenantContext.require());
@@ -46,7 +46,7 @@ public class TenantHubAssetService {
         String extension = validateAndGetExtension(assetType, file);
         // A fresh key per upload: hub-bill caches by key, so a replaced file must never reuse one.
         String key = "tenants/" + tenantId + "/hub/" + assetType.getSlug() + "-" + UUID.randomUUID() + "." + extension;
-        r2StorageService.upload(key, file);
+        s3StorageService.upload(key, file);
 
         TenantHubAssetEntity entity = tenantHubAssetRepository.findByAssetType(assetType)
                 .orElseGet(() -> TenantHubAssetEntity.builder().assetType(assetType).build());
@@ -68,7 +68,7 @@ public class TenantHubAssetService {
     public Map<HubAssetType, String> presignedUrls(HubAssetType... assetTypes) {
         Map<HubAssetType, String> urls = new EnumMap<>(HubAssetType.class);
         tenantHubAssetRepository.findAllByAssetTypeIn(List.of(assetTypes)).forEach(asset ->
-                urls.put(asset.getAssetType(), r2StorageService.presignGet(asset.getPath(), PRESIGNED_URL_TTL)));
+                urls.put(asset.getAssetType(), s3StorageService.presignGet(asset.getPath(), PRESIGNED_URL_TTL)));
         return urls;
     }
 

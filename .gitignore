@@ -35,3 +35,6 @@ out/
 
 ### VS Code ###
 .vscode/
+
+### Local dev settings (see config/application-local.example.yaml) ###
+config/application-local.yaml

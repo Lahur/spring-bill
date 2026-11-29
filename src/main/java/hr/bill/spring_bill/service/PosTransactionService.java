@@ -1,6 +1,5 @@
 package hr.bill.spring_bill.service;
 
-import hr.bill.spring_bill.clients.mail_bill.MailBillClient;
 import hr.bill.spring_bill.dao.PosTransactionRepository;
 import hr.bill.spring_bill.dto.web.pos.PosTransactionResponse;
 import hr.bill.spring_bill.exception.NotFoundException;
@@ -25,13 +24,11 @@ public class PosTransactionService {
 
     private final PosTransactionMapper posTransactionMapper;
 
-    private final MailBillClient mailBillClient;
-
     private final RecipientService recipientService;
 
     private final PosStrategy posStrategy;
 
-    private final R2StorageService r2StorageService;
+    private final S3StorageService s3StorageService;
 
     public List<PosTransactionResponse> findAll() {
         log.debug("Fetching all POS transactions");
@@ -48,7 +45,7 @@ public class PosTransactionService {
         }
         PosTransactionEntity entity = posTransactionRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("POS transaction not found for id: " + id));
-        entity.setBillPath(r2StorageService.upload("pos/" + id + ".pdf", file));
+        entity.setBillPath(s3StorageService.upload("pos/" + id + ".pdf", file));
         PosTransactionEntity saved = posTransactionRepository.save(entity);
         log.info("Uploaded PDF for POS transaction {}", id);
         return posTransactionMapper.toPosTransactionResponse(saved);

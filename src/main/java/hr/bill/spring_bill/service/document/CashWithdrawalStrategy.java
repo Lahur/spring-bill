@@ -1,6 +1,6 @@
 package hr.bill.spring_bill.service.document;
 
-import hr.bill.spring_bill.clients.bill_pdf.BillPdfClient;
+import hr.bill.spring_bill.service.HubBillRenderer;
 import hr.bill.spring_bill.model.enums.HubAssetType;
 import hr.bill.spring_bill.service.TenantHubAssetService;
 import hr.bill.spring_bill.model.TenantEntity;
@@ -38,7 +38,7 @@ public class CashWithdrawalStrategy implements DocumentStrategy {
 
     private final CashWithdrawalBalanceRepository cashWithdrawalBalanceRepository;
 
-    private final BillPdfClient billPdfClient;
+    private final HubBillRenderer hubBillRenderer;
 
     private final TenantHubAssetService tenantHubAssetService;
 
@@ -63,7 +63,7 @@ public class CashWithdrawalStrategy implements DocumentStrategy {
         int disbursementNumber = entity.getDisbursementNumber();
         int depositNumber = entity.getDepositNumber();
 
-        byte[] disbursement = billPdfClient.renderDisbursement(DisbursementRequest.builder()
+        byte[] disbursement = hubBillRenderer.renderDisbursement(DisbursementRequest.builder()
                 .disbursementNumber(String.valueOf(disbursementNumber))
                 .amount(formatAmount(entity.getTotal()))
                 .amountInWords(NumberToWordsService.asWords(entity.getTotal()))
@@ -75,7 +75,7 @@ public class CashWithdrawalStrategy implements DocumentStrategy {
                 .assets(tenantHubAssetService.assetUrls(
                         HubAssetType.DEFAULT_SIGNATURE, HubAssetType.DEFAULT_SIGNATURE_WITH_STAMP))
                 .build());
-        byte[] deposit = billPdfClient.renderDeposit(DepositRequest.builder()
+        byte[] deposit = hubBillRenderer.renderDeposit(DepositRequest.builder()
                 .depositNumber(String.valueOf(depositNumber))
                 .amount(formatAmount(entity.getTotal()))
                 .amountInWords(NumberToWordsService.asWords(entity.getTotal()))

@@ -43,7 +43,7 @@ public class CashWithdrawalBalanceService {
 
     private final TenantPropertyRepository tenantPropertyRepository;
 
-    private final R2StorageService r2StorageService;
+    private final S3StorageService s3StorageService;
 
     public List<CashWithdrawalBalanceResponse> findAll() {
         log.debug("Fetching all cash withdrawal balances");
@@ -124,6 +124,6 @@ public class CashWithdrawalBalanceService {
     }
 
     private String storeFile(MultipartFile file) {
-        return r2StorageService.upload("accounts-statement/" + UUID.randomUUID() + ".pdf", file);
+        return s3StorageService.upload("accounts-statement/" + UUID.randomUUID() + ".pdf", file);
     }
 }

@@ -1,0 +1,36 @@
+# Local settings for the "dev" profile. Copy to config/application-local.yaml (git-ignored) and
+# fill in. Replaces the secret/spring-bill entries the local Vault used to seed.
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5433/spring_bill
+    username: postgres
+    password: postgres
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:8090/realms/bill
+
+bill:
+  # 32 random bytes, base64 (head -c 32 /dev/urandom | base64). Must match the key the
+  # tenant_api_key rows in your database were encrypted with.
+  api-key-encryption-key: ""
+  hub-url: http://localhost:3000
+  mail-bill:
+    base-url: http://localhost:8081
+  eposlovanje:
+    base-url: ""
+  f1-web:
+    base-url: ""
+  pondi:
+    base-url: ""
+  ais-eposlovanje:
+    base-url: ""
+  s3:
+    bucket: spring-bill
+    region: eu-central-1
+    # Either use your own AWS credentials (leave these blank; the SDK picks up AWS_PROFILE / ~/.aws),
+    # or point at a local S3-compatible store:
+    # endpoint: http://localhost:9000
+    # access-key: minioadmin
+    # secret-key: minioadmin

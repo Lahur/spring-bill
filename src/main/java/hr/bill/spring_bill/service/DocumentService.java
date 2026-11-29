@@ -1,13 +1,12 @@
 package hr.bill.spring_bill.service;
 
 import hr.bill.spring_bill.config.tenant.TenantContext;
-import hr.bill.spring_bill.clients.mail_bill.MailBillClient;
-import hr.bill.spring_bill.dto.mail_bill.request.MailFile;
-import hr.bill.spring_bill.dto.mail_bill.request.SendMailRequest;
 import hr.bill.spring_bill.dto.web.SendBillReportItem;
 import hr.bill.spring_bill.dto.web.SendBillReportsRequest;
 import hr.bill.spring_bill.service.document.BillDocument;
 import hr.bill.spring_bill.service.document.DocumentStrategyFactory;
+import hr.bill.spring_bill.service.mail.MailAttachment;
+import hr.bill.spring_bill.service.mail.MailSender;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.pdfbox.Loader;
@@ -33,7 +32,6 @@ import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
-import java.util.Base64;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.*;
@@ -48,7 +46,7 @@ public class DocumentService {
     @Value("${bill.hub-render-concurrency:1}")
     private int hubRenderConcurrency;
 
-    private final MailBillClient mailBillClient;
+    private final MailSender mailSender;
 
     private final RecipientService recipientService;
 
@@ -68,15 +66,10 @@ public class DocumentService {
         renderDocuments(sendBillReportsRequest.reports(), pdfsDir);
 
         String title = LocalDateTime.now(CroatianTimeZone.ZONE).format(DateTimeFormatter.ofPattern("yyyy-MM-dd"));
-        List<MailFile> files = sendBillReportsRequest.separated()
+        List<MailAttachment> files = sendBillReportsRequest.separated()
                 ? individualFiles(pdfsDir, title)
                 : List.of(mergedFile(pdfsDir, title));
-        SendMailRequest sendMailRequest = SendMailRequest.builder()
-                .subject(title)
-                .recipientEmail(sendBillReportsRequest.email())
-                .files(files)
-                .build();
-        mailBillClient.sendMail(sendMailRequest);
+        mailSender.send(title, sendBillReportsRequest.email(), files);
         recipientService.save(sendBillReportsRequest.email());
         log.info("Sent {} {} document attachment(s) to {}",
                 files.size(), sendBillReportsRequest.separated() ? "individual" : "merged", sendBillReportsRequest.email());
@@ -87,7 +80,7 @@ public class DocumentService {
     }
 
     // Merge every rendered PDF into one A4-normalized document.
-    private MailFile mergedFile(Path pdfsDir, String title) {
+    private MailAttachment mergedFile(Path pdfsDir, String title) {
         try (var pdfFiles = Files.list(pdfsDir)) {
             PDFMergerUtility merger = new PDFMergerUtility();
             ByteArrayOutputStream mergedOutput = new ByteArrayOutputStream();
@@ -96,10 +89,7 @@ public class DocumentService {
                 merger.addSource(pdfFile.toFile());
             }
             merger.mergeDocuments(IOUtils.createMemoryOnlyStreamCache());
-            return MailFile.builder()
-                    .fileName(title)
-                    .fileContent(Base64.getEncoder().encodeToString(normalizeToA4(mergedOutput.toByteArray())))
-                    .build();
+            return new MailAttachment(title, normalizeToA4(mergedOutput.toByteArray()));
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
@@ -107,16 +97,13 @@ public class DocumentService {
 
     // Attach every rendered PDF individually (A4-normalized) to a single mail,
     // named "<title>-<n>-<total>" (e.g. 2026-09-10-2-3).
-    private List<MailFile> individualFiles(Path pdfsDir, String title) {
+    private List<MailAttachment> individualFiles(Path pdfsDir, String title) {
         try (var pdfFiles = Files.list(pdfsDir)) {
             List<Path> sorted = pdfFiles.sorted().toList();
-            List<MailFile> files = new ArrayList<>();
+            List<MailAttachment> files = new ArrayList<>();
             for (int i = 0; i < sorted.size(); i++) {
                 byte[] normalized = normalizeToA4(Files.readAllBytes(sorted.get(i)));
-                files.add(MailFile.builder()
-                        .fileName(String.format("%s-%d-%d", title, i + 1, sorted.size()))
-                        .fileContent(Base64.getEncoder().encodeToString(normalized))
-                        .build());
+                files.add(new MailAttachment(String.format("%s-%d-%d", title, i + 1, sorted.size()), normalized));
             }
             return files;
         } catch (IOException e) {

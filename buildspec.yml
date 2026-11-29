@@ -1,0 +1,29 @@
+# AWS CodeBuild spec, run by the "bill-spring-bill" CodePipeline on every push to aws-migration
+# (defined in k8s_pulumi/pulumi_aws_ecs). Builds the image, pushes it to ECR as :<commit>
+# and :main, and redeploys the ECS service (which runs :main).
+#
+# Environment from the CodeBuild project: REPOSITORY_URI, ECS_CLUSTER, ECS_SERVICE.
+version: 0.2
+
+phases:
+  pre_build:
+    commands:
+      - TAG=$(echo "$CODEBUILD_RESOLVED_SOURCE_VERSION" | cut -c1-7)
+      - aws ecr get-login-password | docker login --username AWS --password-stdin "${REPOSITORY_URI%%/*}"
+
+  build:
+    commands:
+      - docker build -t "$REPOSITORY_URI:$TAG" -t "$REPOSITORY_URI:main" .
+      - docker push "$REPOSITORY_URI:$TAG"
+      - docker push "$REPOSITORY_URI:main"
+      - |
+        ACTIVE=$(aws ecs describe-services --cluster "$ECS_CLUSTER" --services "$ECS_SERVICE" \
+          --query 'length(services[?status==`ACTIVE`])' --output text)
+        if [ "$ACTIVE" = "1" ]; then
+          aws ecs update-service --cluster "$ECS_CLUSTER" --service "$ECS_SERVICE" --force-new-deployment >/dev/null
+          echo "Waiting for $ECS_SERVICE to become stable..."
+          aws ecs wait services-stable --cluster "$ECS_CLUSTER" --services "$ECS_SERVICE"
+          echo "Deployed $TAG"
+        else
+          echo "Service $ECS_SERVICE not deployed yet (deploySpringBill=false); image pushed only."
+        fi

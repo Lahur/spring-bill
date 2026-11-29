@@ -21,8 +21,6 @@ import org.springframework.security.web.SecurityFilterChain;
 @EnableMethodSecurity
 public class SecurityConfig {
 
-    private static final String REQUIRED_AUDIENCE = "spring-bill-api";
-
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
@@ -40,24 +38,37 @@ public class SecurityConfig {
 
     private static JwtAuthenticationConverter jwtAuthenticationConverter() {
         JwtAuthenticationConverter converter = new JwtAuthenticationConverter();
-        converter.setJwtGrantedAuthoritiesConverter(new KeycloakRealmRoleConverter());
+        converter.setJwtGrantedAuthoritiesConverter(new CognitoGroupsConverter());
         return converter;
     }
 
+    /**
+     * Accepts Cognito access tokens issued to one of {@code bill.security.client-ids}. Cognito access
+     * tokens carry no {@code aud}; the app client is in {@code client_id}, and {@code token_use}
+     * tells them apart from ID tokens (which are not meant for APIs).
+     */
     @Bean
-    public JwtDecoder jwtDecoder(OAuth2ResourceServerProperties properties) {
+    public JwtDecoder jwtDecoder(OAuth2ResourceServerProperties properties, SecurityProperties security) {
+        if (security.clientIds().isEmpty()) {
+            throw new IllegalStateException("bill.security.client-ids is empty: no Cognito app client could call the API");
+        }
         String issuerUri = properties.getJwt().getIssuerUri();
         NimbusJwtDecoder decoder = (NimbusJwtDecoder) JwtDecoders.fromIssuerLocation(issuerUri);
 
-        OAuth2TokenValidator<Jwt> audienceValidator = token ->
-                token.getAudience().contains(REQUIRED_AUDIENCE)
-                        ? OAuth2TokenValidatorResult.success()
-                        : OAuth2TokenValidatorResult.failure(
-                                new OAuth2Error("invalid_token", "Required audience is missing", null));
+        OAuth2TokenValidator<Jwt> accessTokenValidator = token -> "access".equals(token.getClaimAsString("token_use"))
+                ? OAuth2TokenValidatorResult.success()
+                : invalid("Not an access token");
+        OAuth2TokenValidator<Jwt> clientValidator = token -> security.clientIds().contains(token.getClaimAsString("client_id"))
+                ? OAuth2TokenValidatorResult.success()
+                : invalid("Token was issued to an unknown client");
 
         decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(
-                JwtValidators.createDefaultWithIssuer(issuerUri), audienceValidator));
+                JwtValidators.createDefaultWithIssuer(issuerUri), accessTokenValidator, clientValidator));
 
         return decoder;
+    }
+
+    private static OAuth2TokenValidatorResult invalid(String description) {
+        return OAuth2TokenValidatorResult.failure(new OAuth2Error("invalid_token", description, null));
     }
 }

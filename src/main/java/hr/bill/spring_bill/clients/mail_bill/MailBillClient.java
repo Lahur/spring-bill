@@ -8,7 +8,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 
 @FeignClient(
         name = "mail-bill",
-        url = "${bill.mail-bill.base-url}"
+        // Only used with bill.mail.transport=http; the default keeps startup working without it.
+        url = "${bill.mail-bill.base-url:http://localhost:8081}"
 )
 public interface MailBillClient {
 

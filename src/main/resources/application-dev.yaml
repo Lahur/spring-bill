@@ -1,16 +1,9 @@
 spring:
   config:
-    import: "optional:vault://"
+    # Local secrets/endpoints (git-ignored); copy config/application-local.example.yaml to start.
+    import: "optional:file:./config/application-local.yaml"
   application:
     name: spring-bill
-  cloud:
-    vault:
-      uri: http://localhost:8200
-      authentication: TOKEN
-      token: root
-      kv:
-        enabled: true
-        backend: secret
   jpa:
     hibernate:
       ddl-auto: validate

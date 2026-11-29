@@ -13,9 +13,13 @@ spring:
       max-file-size: 5MB
       max-request-size: 5MB
 bill:
-  r2:
-    # account-id, access-key and secret-key come from Vault (secret/spring-bill).
+  s3:
     bucket: spring-bill
+  hub:
+    render-to-storage: false
+    sign-requests: false
+  mail:
+    transport: http
   schedule:
     delete-on-startup: false
   statement:

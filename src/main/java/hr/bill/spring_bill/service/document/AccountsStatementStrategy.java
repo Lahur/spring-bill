@@ -4,7 +4,7 @@ import hr.bill.spring_bill.dao.AccountsStatementRepository;
 import hr.bill.spring_bill.dto.web.BillReportType;
 import hr.bill.spring_bill.exception.NotFoundException;
 import hr.bill.spring_bill.model.AccountsStatementEntity;
-import hr.bill.spring_bill.service.R2StorageService;
+import hr.bill.spring_bill.service.S3StorageService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -18,7 +18,7 @@ public class AccountsStatementStrategy implements DocumentStrategy {
 
     private final AccountsStatementRepository accountsStatementRepository;
 
-    private final R2StorageService r2StorageService;
+    private final S3StorageService s3StorageService;
 
     @Override
     public BillReportType getType() {
@@ -34,7 +34,7 @@ public class AccountsStatementStrategy implements DocumentStrategy {
             throw new NotFoundException("No bill PDF uploaded for accounts statement: " + id);
         }
         return BillDocument.builder()
-                .content(r2StorageService.download(entity.getBillPath()))
+                .content(s3StorageService.download(entity.getBillPath()))
                 .filename("accounts-statement-" + entity.getId())
                 .build();
     }

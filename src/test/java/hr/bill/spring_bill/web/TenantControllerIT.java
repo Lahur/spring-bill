@@ -9,7 +9,7 @@ import hr.bill.spring_bill.dto.web.tenant.TenantDto;
 import hr.bill.spring_bill.model.TenantApiKeyEntity;
 import hr.bill.spring_bill.model.TenantEntity;
 import hr.bill.spring_bill.model.enums.HubAssetType;
-import hr.bill.spring_bill.service.R2StorageService;
+import hr.bill.spring_bill.service.S3StorageService;
 import hr.bill.spring_bill.service.TenantHubAssetService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -50,7 +50,7 @@ class TenantControllerIT extends AbstractIntegrationTest {
     private TenantHubAssetService tenantHubAssetService;
 
     @Autowired
-    private R2StorageService r2StorageService;
+    private S3StorageService s3StorageService;
 
     /** Runs before the base class unbinds the tenant; keeps uploaded templates out of other ITs' renders. */
     @AfterEach
@@ -70,7 +70,7 @@ class TenantControllerIT extends AbstractIntegrationTest {
 
         assertThat(template.path()).matches("tenants/" + TEST_TENANT_ID + "/hub/outgoing-bill-[0-9a-f-]{36}\\.html");
         assertThat(uploadedLogo.path()).matches("tenants/" + TEST_TENANT_ID + "/hub/logo-[0-9a-f-]{36}\\.jpg");
-        assertThat(r2StorageService.download(template.path())).isEqualTo(html);
+        assertThat(s3StorageService.download(template.path())).isEqualTo(html);
 
         TenantHubAssetResponse[] listed = objectMapper.readValue(mockMvc.perform(get(TENANT_URL + "/hub-asset").with(adminJwt()))
                 .andExpect(status().isOk())

@@ -20,7 +20,7 @@ import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
 
-import hr.bill.spring_bill.config.KeycloakRealmRoleConverter;
+import hr.bill.spring_bill.config.CognitoGroupsConverter;
 import hr.bill.spring_bill.config.tenant.TenantContext;
 import hr.bill.spring_bill.config.tenant.TenantFilter;
 import hr.bill.spring_bill.dao.BankStatementRepository;
@@ -89,11 +89,11 @@ public abstract class AbstractIntegrationTest {
     static final GenericContainer<?> mailBill = new GenericContainer<>(MAIL_BILL_IMAGE)
             .withExposedPorts(MAIL_BILL_APP_PORT, MAILHOG_API_PORT);
 
-    private static final String R2_TEST_BUCKET = "spring-bill-test";
+    private static final String S3_TEST_BUCKET = "spring-bill-test";
 
     private static final int S3_MOCK_PORT = 9090;
 
-    /** S3-compatible stand-in for Cloudflare R2; it accepts any credentials. */
+    /** S3-compatible stand-in for Amazon S3; it accepts any credentials. */
     static final GenericContainer<?> s3Mock = new GenericContainer<>(DockerImageName.parse("adobe/s3mock:4.7.0"))
             .withExposedPorts(S3_MOCK_PORT);
 
@@ -109,7 +109,7 @@ public abstract class AbstractIntegrationTest {
                 .credentialsProvider(StaticCredentialsProvider.create(AwsBasicCredentials.create("test", "test")))
                 .forcePathStyle(true)
                 .build()) {
-            s3.createBucket(b -> b.bucket(R2_TEST_BUCKET));
+            s3.createBucket(b -> b.bucket(S3_TEST_BUCKET));
         }
     }
 
@@ -141,8 +141,8 @@ public abstract class AbstractIntegrationTest {
         registry.add("bill.ais-eposlovanje.base-url", () -> eposlovanjeMockBaseUrl() + "/ais");
         registry.add("bill.hub-url", AbstractIntegrationTest::hubBillBaseUrl);
         registry.add("bill.mail-bill.base-url", AbstractIntegrationTest::mailBillBaseUrl);
-        registry.add("bill.r2.endpoint", AbstractIntegrationTest::s3MockUrl);
-        registry.add("bill.r2.bucket", () -> R2_TEST_BUCKET);
+        registry.add("bill.s3.endpoint", AbstractIntegrationTest::s3MockUrl);
+        registry.add("bill.s3.bucket", () -> S3_TEST_BUCKET);
     }
 
     @MockitoBean
@@ -236,11 +236,11 @@ public abstract class AbstractIntegrationTest {
         };
     }
 
-    /** An authenticated request carrying the ADMIN realm role, with no tenant header (the tenant API takes it from the path). */
+    /** An authenticated request in the ADMIN Cognito group, with no tenant header (the tenant API takes it from the path). */
     protected static RequestPostProcessor adminJwt() {
         return SecurityMockMvcRequestPostProcessors.jwt()
-                .jwt(jwt -> jwt.claim("realm_access", Map.of("roles", List.of("ADMIN"))))
-                .authorities(new KeycloakRealmRoleConverter());
+                .jwt(jwt -> jwt.claim(CognitoGroupsConverter.GROUPS_CLAIM, List.of("ADMIN")))
+                .authorities(new CognitoGroupsConverter());
     }
 
     private static final HttpClient HTTP_CLIENT = HttpClient.newHttpClient();

@@ -1,6 +1,6 @@
 package hr.bill.spring_bill.service.document;
 
-import hr.bill.spring_bill.clients.bill_pdf.BillPdfClient;
+import hr.bill.spring_bill.service.HubBillRenderer;
 import hr.bill.spring_bill.dao.BankStatementRepository;
 import hr.bill.spring_bill.dao.BankTransactionRepository;
 import hr.bill.spring_bill.dto.web.BillReportType;
@@ -26,7 +26,7 @@ public class BankStatementStrategy implements DocumentStrategy {
 
     private final BankStatementReportMapper bankStatementReportMapper;
 
-    private final BillPdfClient billPdfClient;
+    private final HubBillRenderer hubBillRenderer;
 
     @Override
     public BillReportType getType() {
@@ -42,7 +42,7 @@ public class BankStatementStrategy implements DocumentStrategy {
         List<BankTransactionEntity> transactions =
                 bankTransactionRepository.findAllByBankStatement_IdOrderByTransactionDateAsc(statementId);
 
-        byte[] content = billPdfClient.renderBankStatement(
+        byte[] content = hubBillRenderer.renderBankStatement(
                 bankStatementReportMapper.toBankStatementRequest(statement, transactions));
 
         String filename = "bank-statement-" + (statement.getSequenceNumber() != null

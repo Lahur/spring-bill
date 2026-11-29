@@ -4,7 +4,7 @@ import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 
 /**
- * A tenant's override of one of hub-bill's bundled templates/images, sent to hub-bill as a presigned R2
+ * A tenant's override of one of hub-bill's bundled templates/images, sent to hub-bill as a presigned S3
  * URL in each render request's {@code assets}; hub-bill falls back to its bundled file without one.
  */
 @Getter
@@ -18,7 +18,7 @@ public enum HubAssetType {
     DEFAULT_SIGNATURE("default-signature", false),
     DEFAULT_SIGNATURE_WITH_STAMP("default-signature-with-stamp", false);
 
-    /** Used in the R2 object key. */
+    /** Used in the S3 object key. */
     private final String slug;
 
     /** An HTML template; otherwise an image. */

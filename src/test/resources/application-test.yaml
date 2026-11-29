@@ -1,20 +1,14 @@
-# Test-only values for the "test" profile, so integration tests don't depend on the local Vault
-# dev server. Mirrors the property names Vault normally supplies (see vault/entrypoint.sh and
-# application-dev.yaml). The bill.eposlovanje/pondi/f1-web/ais-eposlovanje/hub/mail-bill base-urls below are
+# Test-only values for the "test" profile. Mirrors the properties production gets from its
+# environment (see application-prod.yaml and config/application-local.example.yaml). The bill.eposlovanje/pondi/f1-web/ais-eposlovanje/hub/mail-bill base-urls below are
 # overridden at runtime by AbstractIntegrationTest's @DynamicPropertySource to point at the
 # eposlovanje-mock/hub-bill/mail-bill-test containers. API keys live per tenant in tenant_api_key
-# (seeded by AbstractIntegrationTest). bill.r2.* is overridden the same way to point at an
+# (seeded by AbstractIntegrationTest). bill.s3.* is overridden the same way to point at an
 # S3Mock container. Every bill.schedule.* cron below are read
 # strictly (@Value / @Scheduled(cron = "${...}")), so they're required even though tests don't
 # trigger the schedules.
-spring:
-  cloud:
-    vault:
-      enabled: false
-
 bill:
   api-key-encryption-key: "dGVzdC1vbmx5LWFwaS1rZXktZW5jcnlwdGlvbi1rZXk="
-  r2:
+  s3:
     bucket: "spring-bill-test"
     endpoint: "http://localhost:9"
     region: "us-east-1"

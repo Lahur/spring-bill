@@ -29,7 +29,7 @@ public class AccountsStatementService {
 
     private final AccountsStatementMapper accountsStatementMapper;
 
-    private final R2StorageService r2StorageService;
+    private final S3StorageService s3StorageService;
 
     public List<AccountsStatementResponse> findAll() {
         log.debug("Fetching all accounts statements");
@@ -108,6 +108,6 @@ public class AccountsStatementService {
     }
 
     private String storeFile(MultipartFile file, UUID id) {
-        return r2StorageService.upload("accounts-statement/" + id + ".pdf", file);
+        return s3StorageService.upload("accounts-statement/" + id + ".pdf", file);
     }
 }

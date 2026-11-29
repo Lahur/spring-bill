@@ -4,7 +4,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.Builder;
 
 /**
- * Presigned R2 URLs of the tenant's overrides of hub-bill's bundled templates/images, sent as
+ * Presigned S3 URLs of the tenant's overrides of hub-bill's bundled templates/images, sent as
  * {@code assets} in every render request. hub-bill uses its bundled file for every one left null.
  */
 @Builder
