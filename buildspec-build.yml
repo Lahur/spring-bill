@@ -1,0 +1,29 @@
+version: 0.2
+
+phases:
+  install:
+    commands:
+      # gradlew needs xargs; the AL2023 container image may not ship findutils.
+      - command -v xargs >/dev/null || dnf install -y -q findutils
+
+  build:
+    commands:
+      - ./gradlew --no-daemon bootJar
+      - |
+        JARS=$(ls build/libs/*.jar)
+        if [ "$(echo "$JARS" | wc -l)" != "1" ]; then
+          echo "Expected exactly one jar in build/libs, got: $JARS"; exit 1
+        fi
+        cp "$JARS" app.jar
+
+artifacts:
+  files:
+    - app.jar
+    - Dockerfile.runtime
+    - buildspec-image.yml
+
+# Kept in the pipeline artifacts bucket between builds.
+cache:
+  paths:
+    - '/root/.gradle/caches/**/*'
+    - '/root/.gradle/wrapper/**/*'

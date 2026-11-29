@@ -1,0 +1,12 @@
+# Runtime-only image for the CodePipeline "Image" stage: packages the app.jar built by the
+# "Build" stage (buildspec-build.yml). The multi-stage Dockerfile stays for local builds and CircleCI.
+# Amazon Corretto 25 (headless) on Amazon Linux 2023, from ECR Public (no Docker Hub rate limits).
+FROM public.ecr.aws/amazoncorretto/amazoncorretto:25-al2023-headless
+WORKDIR /app
+
+# AL2023's container image has no useradd (shadow-utils), so run as a bare non-root uid/gid.
+COPY --chown=1000:1000 app.jar app.jar
+USER 1000:1000
+
+EXPOSE 8080
+ENTRYPOINT ["java", "-jar", "app.jar"]
