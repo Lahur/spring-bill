@@ -299,7 +299,9 @@ public class F1OutgoingStrategy implements BillStrategy {
             BillEntity mapped = billEntityMapper.toBillEntity(f1WebClient.getReceipt(ri.id()), BillType.F1_BILL);
             repository.save(repository.findBySystemIdAndBillType(mapped.getSystemId(), BillType.F1_BILL)
                     .map(existing -> {
-                        existing.setDocumentStatus(mapped.getDocumentStatus());
+                        if (existing.getDocumentStatus() != BillDocumentStatus.PlacenUPotpunosti) {
+                            existing.setDocumentStatus(mapped.getDocumentStatus());
+                        }
                         existing.setTotalAmount(mapped.getTotalAmount());
                         existing.setClientName(mapped.getClientName());
                         existing.setClientOib(mapped.getClientOib());

@@ -1,8 +1,10 @@
 package hr.bill.spring_bill.service;
 
 import hr.bill.spring_bill.dao.BillRepository;
+import hr.bill.spring_bill.dao.BillStatusChangeRepository;
 import hr.bill.spring_bill.dao.MonthlySummaryRepository;
 import hr.bill.spring_bill.dao.projection.DailyTotalProjection;
+import hr.bill.spring_bill.dto.web.dashboard.BillStatusChangeResponse;
 import hr.bill.spring_bill.dto.web.dashboard.DailyTotalResponse;
 import hr.bill.spring_bill.dto.web.dashboard.DashboardSummaryResponse;
 import hr.bill.spring_bill.dto.web.dashboard.MonthlySummaryResponse;
@@ -30,6 +32,8 @@ public class DashboardService {
     private final BillRepository billRepository;
 
     private final MonthlySummaryRepository monthlySummaryRepository;
+
+    private final BillStatusChangeRepository billStatusChangeRepository;
 
     public DashboardSummaryResponse getSummary() {
         log.debug("Building dashboard summary for current month");
@@ -81,6 +85,22 @@ public class DashboardService {
                         .salesUnpaidTotal(nonNegative(entity.getSalesUnpaidTotal()))
                         .purchasesPaidTotal(entity.getPurchasesPaidTotal())
                         .purchasesUnpaidTotal(nonNegative(entity.getPurchasesUnpaidTotal()))
+                        .build())
+                .toList();
+    }
+
+    /** Every status change still kept, newest first; {@link BillStatusChangeCleanupScheduler} purges old ones. */
+    public List<BillStatusChangeResponse> getStatusChanges() {
+        log.debug("Fetching recent bill status changes");
+        return billStatusChangeRepository.findAllByOrderByChangedAtDesc().stream()
+                .map(change -> BillStatusChangeResponse.builder()
+                        .id(change.getId())
+                        .systemId(change.getSystemId())
+                        .fullBillId(change.getFullBillId())
+                        .billType(change.getBillType())
+                        .oldStatus(change.getOldStatus())
+                        .newStatus(change.getNewStatus())
+                        .changedAt(change.getChangedAt())
                         .build())
                 .toList();
     }

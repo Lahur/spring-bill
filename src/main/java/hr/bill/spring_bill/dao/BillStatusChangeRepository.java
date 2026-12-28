@@ -8,9 +8,12 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 public interface BillStatusChangeRepository extends JpaRepository<BillStatusChangeEntity, UUID> {
+
+    List<BillStatusChangeEntity> findAllByOrderByChangedAtDesc();
 
     @Transactional
     @Modifying

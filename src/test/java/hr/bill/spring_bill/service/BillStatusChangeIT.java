@@ -4,6 +4,7 @@ import hr.bill.spring_bill.config.tenant.TenantContext;
 import hr.bill.spring_bill.config.tenant.TenantIdentifierResolver;
 import hr.bill.spring_bill.dao.BillRepository;
 import hr.bill.spring_bill.dao.BillStatusChangeRepository;
+import hr.bill.spring_bill.dto.web.dashboard.BillStatusChangeResponse;
 import hr.bill.spring_bill.model.BillEntity;
 import hr.bill.spring_bill.model.BillStatusChangeEntity;
 import hr.bill.spring_bill.model.enums.BillDocumentStatus;
@@ -39,7 +40,7 @@ import static org.mockito.Mockito.doAnswer;
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @Testcontainers
 @ActiveProfiles("test")
-@Import({TenantIdentifierResolver.class, BillStatusChangeCleanupScheduler.class})
+@Import({TenantIdentifierResolver.class, BillStatusChangeCleanupScheduler.class, DashboardService.class})
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 class BillStatusChangeIT {
 
@@ -62,6 +63,9 @@ class BillStatusChangeIT {
 
     @Autowired
     private BillStatusChangeCleanupScheduler cleanupScheduler;
+
+    @Autowired
+    private DashboardService dashboardService;
 
     private TenantContext.Scope tenantScope;
 
@@ -136,6 +140,15 @@ class BillStatusChangeIT {
         cleanupScheduler.deleteExpired();
 
         assertThat(statusChangeRepository.findAll()).extracting(BillStatusChangeEntity::getId).containsExactly(recent);
+    }
+
+    @Test
+    void dashboardListsChangesNewestFirst() {
+        UUID older = saveChange(Duration.ofHours(5));
+        UUID newer = saveChange(Duration.ofHours(1));
+
+        assertThat(dashboardService.getStatusChanges()).extracting(BillStatusChangeResponse::id)
+                .containsExactly(newer, older);
     }
 
     private BillEntity saveBill(BillDocumentStatus status) {

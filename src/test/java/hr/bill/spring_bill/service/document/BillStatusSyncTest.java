@@ -2,9 +2,13 @@ package hr.bill.spring_bill.service.document;
 
 import hr.bill.spring_bill.clients.eposlovanje.EposlovanjeClient;
 import hr.bill.spring_bill.clients.eposlovanje.params.DocumentListParams;
+import hr.bill.spring_bill.clients.f1_web.F1WebClient;
 import hr.bill.spring_bill.dao.BillRepository;
 import hr.bill.spring_bill.dto.eposlovanje.eposlovanje.common.DocumentStatus;
 import hr.bill.spring_bill.dto.eposlovanje.eposlovanje.response.DocumentStatusResponse;
+import hr.bill.spring_bill.dto.eposlovanje.f1_web.response.ReceiptDto;
+import hr.bill.spring_bill.dto.eposlovanje.f1_web.response.ReceiptListResultDto;
+import hr.bill.spring_bill.dto.eposlovanje.f1_web.response.ReceiptSummaryDto;
 import hr.bill.spring_bill.mapper.BillEntityMapper;
 import hr.bill.spring_bill.model.BillEntity;
 import hr.bill.spring_bill.model.enums.BillDocumentStatus;
@@ -28,7 +32,10 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 /** The remote side reports one stored bill as delivered, with a status that changed yesterday. */
@@ -59,6 +66,12 @@ class BillStatusSyncTest {
 
     @InjectMocks
     private IngoingStrategy ingoingStrategy;
+
+    @Mock
+    private F1WebClient f1WebClient;
+
+    @InjectMocks
+    private F1OutgoingStrategy f1OutgoingStrategy;
 
     @BeforeEach
     void stubRemoteDocuments() {
@@ -110,6 +123,26 @@ class BillStatusSyncTest {
         BillEntity bill = stored(BillType.F2_BILL, BillDocumentStatus.PlacenUPotpunosti);
 
         f2OutgoingStrategy.fullRefresh();
+
+        assertThat(bill.getDocumentStatus()).isEqualTo(BillDocumentStatus.PlacenUPotpunosti);
+        assertThat(bill.getFullBillId()).isEqualTo("140/1/1");
+    }
+
+    @Test
+    void f1FullRefreshKeepsBillsPaidByBankStatement() {
+        ReceiptSummaryDto summary = mock(ReceiptSummaryDto.class);
+        ReceiptListResultDto page = mock(ReceiptListResultDto.class);
+        ReceiptDto receipt = mock(ReceiptDto.class, RETURNS_DEEP_STUBS);
+        when(page.items()).thenReturn(List.of(summary));
+        when(f1WebClient.getReceipts(any())).thenReturn(page);
+        when(f1WebClient.getReceipt(anyInt())).thenReturn(receipt);
+        doReturn(1).when(receipt).id();
+        when(receipt.formattedReceiptNumber()).thenReturn("140/1/1");
+        when(receipt.issueDateTime()).thenReturn("2026-12-26T10:00:00");
+        when(receipt.grandTotal()).thenReturn(100.0);
+        BillEntity bill = stored(BillType.F1_BILL, BillDocumentStatus.PlacenUPotpunosti);
+
+        f1OutgoingStrategy.fullRefresh();
 
         assertThat(bill.getDocumentStatus()).isEqualTo(BillDocumentStatus.PlacenUPotpunosti);
         assertThat(bill.getFullBillId()).isEqualTo("140/1/1");

@@ -1,5 +1,6 @@
 package hr.bill.spring_bill.web;
 
+import hr.bill.spring_bill.dto.web.dashboard.BillStatusChangeResponse;
 import hr.bill.spring_bill.dto.web.dashboard.DailyTotalResponse;
 import hr.bill.spring_bill.dto.web.dashboard.DashboardSummaryResponse;
 import hr.bill.spring_bill.dto.web.dashboard.MonthlySummaryResponse;
@@ -58,5 +59,15 @@ public class DashboardController {
     public List<MonthlySummaryResponse> getMonthlySummaries(
             @Parameter(description = "Number of months to return") @RequestParam(defaultValue = "12") int months) {
         return dashboardService.getMonthlySummaries(months);
+    }
+
+    @GetMapping("/status-changes")
+    @Operation(summary = "Get recent bill status changes, newest first")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Status changes retrieved successfully"),
+            @ApiResponse(responseCode = "500", description = "Internal server error")
+    })
+    public List<BillStatusChangeResponse> getStatusChanges() {
+        return dashboardService.getStatusChanges();
     }
 }
