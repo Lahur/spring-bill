@@ -95,6 +95,8 @@ public class F2OutgoingStrategy implements BillStrategy {
 
     private final PaymentReferenceMatcher paymentReferenceMatcher;
 
+    private final BillCancellationLinker billCancellationLinker;
+
     private final BillRepository repository;
 
     private final BankStatementPaymentSync bankStatementPaymentSync;
@@ -107,7 +109,7 @@ public class F2OutgoingStrategy implements BillStrategy {
     @Override
     public List<BillResponse> getBills() {
         List<BillEntity> bills = repository.findAllByBillTypeOrderByBillDateDesc(BillType.F2_BILL);
-        return billEntityMapper.toBillResponseList(bills);
+        return billCancellationLinker.link(billEntityMapper.toBillResponseList(bills), BillType.F2_BILL);
     }
 
     @Override
@@ -122,7 +124,41 @@ public class F2OutgoingStrategy implements BillStrategy {
         List<BillResponse> bills = eposlovanjeClient.getOutgoingDocuments(queryBuilder.build()).stream()
                 .map(dsr -> billEntityMapper.toBillResponse(dsr, BillType.F2_BILL))
                 .toList();
-        return paymentReferenceMatcher.markPaidByBillSystemId(bills);
+        return billCancellationLinker.link(
+                readMissingCancellations(paymentReferenceMatcher.markPaidByBillSystemId(bills)), BillType.F2_BILL);
+    }
+
+    /**
+     * Older bills are periodically deleted locally, and their storno links with them. Sets {@code cancelsBillId}
+     * on negative bills that aren't stored locally by reading it from their XML.
+     */
+    private List<BillResponse> readMissingCancellations(List<BillResponse> bills) {
+        List<Long> negativeIds = bills.stream()
+                .filter(bill -> bill.totalAmount().signum() < 0)
+                .map(BillResponse::systemId)
+                .toList();
+        if (negativeIds.isEmpty()) {
+            return bills;
+        }
+        Set<Long> missingIds = new HashSet<>(negativeIds);
+        repository.findAllByBillTypeAndSystemIdIn(BillType.F2_BILL, negativeIds)
+                .forEach(stored -> missingIds.remove(stored.getSystemId()));
+        return bills.stream()
+                .map(bill -> missingIds.contains(bill.systemId())
+                        ? bill.toBuilder().cancelsBillId(fetchCancelledBillId(bill.systemId())).build()
+                        : bill)
+                .toList();
+    }
+
+    private String fetchCancelledBillId(Long systemId) {
+        try {
+            return BillCancellationLinker.cancelledBillId(
+                    ublXmlService.parse(eposlovanjeClient.getDocument(systemId).document()));
+        } catch (RuntimeException e) {
+            // The link is only a detail of the list, so one unreadable document must not fail all of it.
+            log.warn("Could not read which bill F2 outgoing bill {} cancels", systemId, e);
+            return null;
+        }
     }
 
     @Override
@@ -236,7 +272,8 @@ public class F2OutgoingStrategy implements BillStrategy {
         int parsedNewId = Integer.parseInt(newId);
         DocumentGetResponse response = eposlovanjeClient.getDocument(parsedOriginalId);
         UblInvoice orig = ublXmlService.parse(response.document());
-        String xml = ublXmlService.generateXml(toCancellationUblInvoice(orig, parsedNewId));
+        UblInvoice cancellation = toCancellationUblInvoice(orig, parsedNewId);
+        String xml = ublXmlService.generateXml(cancellation);
         DocumentSendRequest documentSendRequest = DocumentSendRequest.builder()
                 .document(xml)
                 .softwareId("TEHNOMODUS_SPRING_APP")
@@ -257,7 +294,12 @@ public class F2OutgoingStrategy implements BillStrategy {
         DocumentStatusResponse lastBill = bills.stream()
                 .filter(b -> b.documentId().equals(String.format("%d/1/1", parsedNewId)))
                 .findAny().get();
-        BillEntity billEntity = repository.save(billEntityMapper.toBillEntity(lastBill, BillType.F2_BILL));
+        BillEntity billEntity = billEntityMapper.toBillEntity(lastBill, BillType.F2_BILL);
+        billEntity.setCancelledBillFullId(orig.getId());
+        if (cancellation.getPaymentMeans() != null) {
+            billEntity.setPaymentReference(HrPaymentReferenceService.fullReference(cancellation.getPaymentMeans().getPaymentId()));
+        }
+        billEntity = repository.save(billEntity);
         return billEntityMapper.toBillResponse(billEntity);
     }
 
@@ -353,14 +395,14 @@ public class F2OutgoingStrategy implements BillStrategy {
                     return existing;
                 })
                 .orElseGet(() -> {
-                    mapped.setPaymentReference(fetchPaymentReference(dsr.id()));
+                    UblInvoice invoice = ublXmlService.parse(eposlovanjeClient.getDocument(dsr.id()).document());
+                    mapped.setPaymentReference(paymentReference(invoice));
+                    mapped.setCancelledBillFullId(BillCancellationLinker.cancelledBillId(invoice));
                     return mapped;
                 });
     }
 
-    private String fetchPaymentReference(Long id) {
-        DocumentGetResponse documentResponse = eposlovanjeClient.getDocument(id);
-        UblInvoice invoice = ublXmlService.parse(documentResponse.document());
+    private static String paymentReference(UblInvoice invoice) {
         String paymentId = invoice.getPaymentMeans() != null ? invoice.getPaymentMeans().getPaymentId() : null;
         return paymentId == null ? null : HrPaymentReferenceService.fullReference(paymentId);
     }
@@ -662,10 +704,11 @@ public class F2OutgoingStrategy implements BillStrategy {
     }
 
     private UblInvoice toCancellationUblInvoice(UblInvoice orig, int newBillId) {
-        String cancelNote = "storno rčn. " + orig.getId() + ".";
+        String cancelNote = BillCancellationLinker.cancelNote(orig.getId());
         String cur = orig.getDocumentCurrencyCode() != null ? orig.getDocumentCurrencyCode() : "EUR";
         UblPaymentMeans origPm = orig.getPaymentMeans();
         ComputedAmounts computed = computeAmounts(F2BillRequest.builder()
+                .billId(newBillId)
                 .items(orig.getInvoiceLines().stream()
                         .map(line -> BillItemRequest.builder()
                                 .billItemName(line.getItem().getName())
@@ -690,6 +733,12 @@ public class F2OutgoingStrategy implements BillStrategy {
                 .documentCurrencyCode(cur)
                 .invoicePeriod(orig.getInvoicePeriod())
                 .orderReference(orig.getOrderReference())
+                .billingReferences(List.of(UblBillingReference.builder()
+                        .invoiceDocumentReference(UblBillingReference.InvoiceDocumentReference.builder()
+                                .id(orig.getId())
+                                .issueDate(orig.getIssueDate())
+                                .build())
+                        .build()))
                 .accountingSupplierParty(buildSupplierParty())
                 .accountingCustomerParty(orig.getAccountingCustomerParty())
                 .paymentMeans(origPm == null ? null : UblPaymentMeans.builder()

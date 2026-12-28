@@ -58,6 +58,10 @@ public class UblInvoice {
     @JacksonXmlProperty(namespace = UblNs.CAC, localName = "OrderReference")
     private UblOrderReference orderReference;
 
+    @JacksonXmlProperty(namespace = UblNs.CAC, localName = "BillingReference")
+    @JacksonXmlElementWrapper(useWrapping = false)
+    private List<UblBillingReference> billingReferences;
+
     @JacksonXmlProperty(namespace = UblNs.CAC, localName = "AdditionalDocumentReference")
     @JacksonXmlElementWrapper(useWrapping = false)
     private List<UblAdditionalDocumentReference> additionalDocumentReferences;

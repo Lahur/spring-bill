@@ -41,6 +41,15 @@ public record BillResponse(
         BillType billType,
 
         @Schema(description = "Number of times the bill was sent", example = "2")
-        int sentCount
+        int sentCount,
+
+        @Schema(description = "On a storno, the presentable id of the bill it cancels", example = "150/1/1")
+        String cancelsBillId,
+
+        @Schema(description = "On a cancelled bill, the presentable id of its storno", example = "152/1/1")
+        String cancelledByBillId,
+
+        @Schema(description = "On a storno, the bill it cancels. That bill is then not listed on its own")
+        BillResponse cancelledBill
 ) {
 }

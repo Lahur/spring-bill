@@ -174,6 +174,14 @@ class F2BillControllerIT extends AbstractIntegrationTest {
                         .andReturn().getResponse().getContentAsByteArray(), BillResponse.class);
 
         assertThat(cancelled.systemId()).isNotEqualTo(created.systemId());
+        assertThat(cancelled.cancelsBillId()).isEqualTo(created.fullBillId());
+
+        BillResponse[] listed = objectMapper.readValue(mockMvc.perform(get("/bill/f2").with(jwt()))
+                        .andExpect(status().isOk())
+                        .andReturn().getResponse().getContentAsByteArray(), BillResponse[].class);
+        assertThat(Arrays.stream(listed).map(BillResponse::id)).doesNotContain(created.id());
+        assertThat(Arrays.stream(listed).filter(b -> cancelled.id().equals(b.id())))
+                .extracting(b -> b.cancelledBill().id()).containsExactly(created.id());
     }
 
     @Test

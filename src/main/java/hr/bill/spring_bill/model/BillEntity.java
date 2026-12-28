@@ -51,4 +51,7 @@ public class BillEntity extends TenantScopedEntity {
 
     @Column(name = "payment_reference", length = 50)
     private String paymentReference;
+
+    @Column(name = "cancelled_bill_full_id")
+    private String cancelledBillFullId;
 }

@@ -10,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -24,6 +25,10 @@ public interface BillRepository extends JpaRepository<BillEntity, UUID> {
     Optional<BillEntity> findFirstByBillTypeOrderByBillDateAsc(BillType billType);
 
     Optional<BillEntity> findBySystemIdAndBillType(Long systemId, BillType billType);
+
+    List<BillEntity> findAllByBillTypeAndSystemIdIn(BillType billType, Collection<Long> systemIds);
+
+    List<BillEntity> findAllByBillTypeAndCancelledBillFullIdIsNotNullOrderBySystemIdAsc(BillType billType);
 
     @Transactional
     void deleteAllByBillType(BillType billType);

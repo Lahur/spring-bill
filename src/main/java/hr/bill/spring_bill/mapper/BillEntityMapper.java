@@ -30,6 +30,7 @@ public interface BillEntityMapper {
     @Mapping(target = "sentCount", ignore = true)
     @Mapping(target = "paymentReference", ignore = true)
     @Mapping(target = "tenantId", ignore = true)
+    @Mapping(target = "cancelledBillFullId", ignore = true)
     BillEntity toBillEntity(DocumentStatusResponse dsr, BillType billType);
 
     default List<BillEntity> toBillEntityList(List<DocumentStatusResponse> dsrList, BillType billType) {
@@ -48,6 +49,7 @@ public interface BillEntityMapper {
     @Mapping(target = "sentCount", ignore = true)
     @Mapping(target = "paymentReference", ignore = true)
     @Mapping(target = "tenantId", ignore = true)
+    @Mapping(target = "cancelledBillFullId", ignore = true)
     BillEntity toIngoingBillEntity(DocumentStatusResponse dsr, BillType billType);
 
     default List<BillEntity> toIngoingBillEntityList(List<DocumentStatusResponse> dsrList, BillType billType) {
@@ -66,6 +68,7 @@ public interface BillEntityMapper {
     @Mapping(target = "sentCount", ignore = true)
     @Mapping(target = "paymentReference", expression = "java(HrPaymentReferenceService.buildReference(r.formattedReceiptNumber()))")
     @Mapping(target = "tenantId", ignore = true)
+    @Mapping(target = "cancelledBillFullId", ignore = true)
     BillEntity toBillEntity(ReceiptDto r, BillType billType);
 
     @Mapping(target = "id", ignore = true)
@@ -80,8 +83,12 @@ public interface BillEntityMapper {
     @Mapping(target = "sentCount", ignore = true)
     @Mapping(target = "paymentReference", ignore = true)
     @Mapping(target = "tenantId", ignore = true)
+    @Mapping(target = "cancelledBillFullId", ignore = true)
     BillEntity toBillEntity(ReportBillRequest r, BigDecimal totalAmount, BillType billType);
 
+    @Mapping(source = "cancelledBillFullId", target = "cancelsBillId")
+    @Mapping(target = "cancelledByBillId", ignore = true)
+    @Mapping(target = "cancelledBill", ignore = true)
     BillResponse toBillResponse(BillEntity entity);
 
     List<BillResponse> toBillResponseList(List<BillEntity> entities);
@@ -96,6 +103,9 @@ public interface BillEntityMapper {
     @Mapping(target = "documentStatus", ignore = true)
     @Mapping(source = "billType", target = "billType")
     @Mapping(target = "sentCount", ignore = true)
+    @Mapping(target = "cancelsBillId", ignore = true)
+    @Mapping(target = "cancelledByBillId", ignore = true)
+    @Mapping(target = "cancelledBill", ignore = true)
     BillResponse toBillResponse(ReceiptDto r, BillType billType);
 
     @Mapping(target = "id", ignore = true)
@@ -108,6 +118,9 @@ public interface BillEntityMapper {
     @Mapping(source = "dsr.status", target = "documentStatus")
     @Mapping(source = "billType", target = "billType")
     @Mapping(target = "sentCount", ignore = true)
+    @Mapping(target = "cancelsBillId", ignore = true)
+    @Mapping(target = "cancelledByBillId", ignore = true)
+    @Mapping(target = "cancelledBill", ignore = true)
     BillResponse toBillResponse(DocumentStatusResponse dsr, BillType billType);
 
     @Mapping(target = "id", ignore = true)
@@ -120,5 +133,8 @@ public interface BillEntityMapper {
     @Mapping(source = "dsr.status", target = "documentStatus")
     @Mapping(source = "billType", target = "billType")
     @Mapping(target = "sentCount", ignore = true)
+    @Mapping(target = "cancelsBillId", ignore = true)
+    @Mapping(target = "cancelledByBillId", ignore = true)
+    @Mapping(target = "cancelledBill", ignore = true)
     BillResponse toIngoingBillResponse(DocumentStatusResponse dsr, BillType billType);
 }

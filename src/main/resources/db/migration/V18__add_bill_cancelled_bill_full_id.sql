@@ -1,0 +1,1 @@
+ALTER TABLE bill ADD COLUMN cancelled_bill_full_id VARCHAR(255);

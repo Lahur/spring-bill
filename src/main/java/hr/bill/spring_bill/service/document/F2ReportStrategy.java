@@ -90,6 +90,8 @@ public class F2ReportStrategy implements BillStrategy {
 
     private final PaymentReferenceMatcher paymentReferenceMatcher;
 
+    private final BillCancellationLinker billCancellationLinker;
+
     private final BillRepository repository;
 
     private final BillInfoRepository billInfoRepository;
@@ -107,7 +109,7 @@ public class F2ReportStrategy implements BillStrategy {
     @Override
     public List<BillResponse> getBills() {
         List<BillEntity> bills = repository.findAllByBillTypeOrderByBillDateDesc(BillType.F2_REPORT);
-        return billEntityMapper.toBillResponseList(bills);
+        return billCancellationLinker.link(billEntityMapper.toBillResponseList(bills), BillType.F2_REPORT);
     }
 
     @Override
@@ -117,7 +119,8 @@ public class F2ReportStrategy implements BillStrategy {
         LocalDateTime from = params.dateFrom() == null ? null : params.dateFrom().atStartOfDay();
         LocalDateTime to = params.dateTill() == null ? null : params.dateTill().plusDays(1).atStartOfDay();
         List<BillEntity> bills = repository.findAllByBillTypeAndBillDateBetweenOptional(BillType.F2_REPORT, from, to);
-        return paymentReferenceMatcher.markPaidByBillSystemId(billEntityMapper.toBillResponseList(bills));
+        return billCancellationLinker.link(
+                paymentReferenceMatcher.markPaidByBillSystemId(billEntityMapper.toBillResponseList(bills)), BillType.F2_REPORT);
     }
 
     @Override
@@ -233,7 +236,8 @@ public class F2ReportStrategy implements BillStrategy {
         int parsedNewId = Integer.parseInt(newId);
         DocumentGetResponse response = eposlovanjeClient.getDocument(parsedOriginalId);
         UblInvoice orig = ublXmlService.parse(response.document());
-        String xml = ublXmlService.generateXml(toCancellationUblInvoice(orig, parsedNewId));
+        UblInvoice cancellation = toCancellationUblInvoice(orig, parsedNewId);
+        String xml = ublXmlService.generateXml(cancellation);
         EReportingReportDocumentRequest reportDocumentRequest = EReportingReportDocumentRequest.builder()
                 .document(xml)
                 .type("IR")
@@ -252,7 +256,12 @@ public class F2ReportStrategy implements BillStrategy {
         DocumentStatusResponse lastBill = bills.stream()
                 .filter(b -> b.documentId().equals(String.format("%d/1/1", parsedNewId)))
                 .findAny().get();
-        BillEntity billEntity = repository.save(billEntityMapper.toBillEntity(lastBill, BillType.F2_REPORT));
+        BillEntity billEntity = billEntityMapper.toBillEntity(lastBill, BillType.F2_REPORT);
+        billEntity.setCancelledBillFullId(orig.getId());
+        if (cancellation.getPaymentMeans() != null) {
+            billEntity.setPaymentReference(HrPaymentReferenceService.fullReference(cancellation.getPaymentMeans().getPaymentId()));
+        }
+        billEntity = repository.save(billEntity);
         return billEntityMapper.toBillResponse(billEntity);
     }
 
@@ -529,10 +538,11 @@ public class F2ReportStrategy implements BillStrategy {
     }
 
     private UblInvoice toCancellationUblInvoice(UblInvoice orig, int newBillId) {
-        String cancelNote = "storno rčn. " + orig.getId() + ".";
+        String cancelNote = BillCancellationLinker.cancelNote(orig.getId());
         String cur = orig.getDocumentCurrencyCode() != null ? orig.getDocumentCurrencyCode() : "EUR";
         UblPaymentMeans origPm = orig.getPaymentMeans();
         ComputedAmounts computed = computeAmounts(ReportBillRequest.builder()
+                .billId(newBillId)
                 .items(orig.getInvoiceLines().stream()
                         .map(line -> BillItemRequest.builder()
                                 .billItemName(line.getItem().getName())
@@ -557,6 +567,12 @@ public class F2ReportStrategy implements BillStrategy {
                 .documentCurrencyCode(cur)
                 .invoicePeriod(orig.getInvoicePeriod())
                 .orderReference(orig.getOrderReference())
+                .billingReferences(List.of(UblBillingReference.builder()
+                        .invoiceDocumentReference(UblBillingReference.InvoiceDocumentReference.builder()
+                                .id(orig.getId())
+                                .issueDate(orig.getIssueDate())
+                                .build())
+                        .build()))
                 .accountingSupplierParty(buildSupplierParty())
                 .accountingCustomerParty(orig.getAccountingCustomerParty())
                 .paymentMeans(origPm == null ? null : UblPaymentMeans.builder()
