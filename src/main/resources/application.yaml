@@ -22,6 +22,8 @@ bill:
     transport: http
   schedule:
     delete-on-startup: false
+    status-change-cleanup-cron: "0 0 4 * * *"
+    status-change-retention: 2d
   statement:
     remote-match-lookback-months: 6
     mail-enabled: false

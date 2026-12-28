@@ -349,8 +349,9 @@ public class F2OutgoingStrategy implements BillStrategy {
         });
 
         // Documents newly issued since the last sync cursor, plus any document whose status changed
-        // today - the latter may have been issued before the cursor and would otherwise be missed.
-        int synced = syncDocuments(builder.build(), LocalDate.now(CroatianTimeZone.ZONE));
+        // since yesterday's midnight - the latter may have been issued before the cursor and would otherwise
+        // be missed. The sync runs shortly after midnight, so today alone would miss nearly all changes.
+        int synced = syncDocuments(builder.build(), LocalDate.now(CroatianTimeZone.ZONE).minusDays(1));
         log.info("Synced {} F2 outgoing bill(s)", synced);
     }
 
@@ -386,7 +387,9 @@ public class F2OutgoingStrategy implements BillStrategy {
         BillEntity mapped = billEntityMapper.toBillEntity(dsr, BillType.F2_BILL);
         return repository.findBySystemIdAndBillType(dsr.id(), BillType.F2_BILL)
                 .map(existing -> {
-                    existing.setDocumentStatus(mapped.getDocumentStatus());
+                    if (existing.getDocumentStatus() != BillDocumentStatus.PlacenUPotpunosti) {
+                        existing.setDocumentStatus(mapped.getDocumentStatus());
+                    }
                     existing.setTotalAmount(mapped.getTotalAmount());
                     existing.setClientName(mapped.getClientName());
                     existing.setClientOib(mapped.getClientOib());

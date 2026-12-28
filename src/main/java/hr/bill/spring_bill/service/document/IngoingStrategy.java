@@ -222,8 +222,9 @@ public class IngoingStrategy implements BillStrategy {
             builder.issuedFrom(LocalDate.now(CroatianTimeZone.ZONE).withDayOfMonth(1).minusWeeks(syncLookbackWeeks).atStartOfDay().format(DateTimeFormatter.ISO_DATE_TIME));
         });
         // Documents newly issued since the last sync cursor, plus any document whose status changed
-        // today - the latter may have been issued before the cursor and would otherwise be missed.
-        int synced = syncDocuments(builder.build(), LocalDate.now(CroatianTimeZone.ZONE));
+        // since yesterday's midnight - the latter may have been issued before the cursor and would otherwise
+        // be missed. The sync runs shortly after midnight, so today alone would miss nearly all changes.
+        int synced = syncDocuments(builder.build(), LocalDate.now(CroatianTimeZone.ZONE).minusDays(1));
         log.info("Synced {} ingoing bill(s)", synced);
     }
 
