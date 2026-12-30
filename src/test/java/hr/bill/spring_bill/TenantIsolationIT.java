@@ -9,7 +9,6 @@ import hr.bill.spring_bill.model.RecipientEntity;
 import hr.bill.spring_bill.model.enums.BillType;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -33,13 +32,13 @@ class TenantIsolationIT extends AbstractIntegrationTest {
 
     @Test
     void requestWithoutTenantHeaderIsRejected() throws Exception {
-        mockMvc.perform(get("/recipient").with(SecurityMockMvcRequestPostProcessors.jwt()))
+        mockMvc.perform(get("/recipient").with(jwtWithoutTenant()))
                 .andExpect(status().isBadRequest());
     }
 
     @Test
     void requestWithNonUuidTenantHeaderIsRejected() throws Exception {
-        mockMvc.perform(get("/recipient").with(SecurityMockMvcRequestPostProcessors.jwt())
+        mockMvc.perform(get("/recipient").with(jwtWithoutTenant())
                         .header(TenantFilter.HEADER, "not-a-uuid"))
                 .andExpect(status().isBadRequest());
     }
@@ -52,7 +51,7 @@ class TenantIsolationIT extends AbstractIntegrationTest {
 
     @Test
     void requestByUserWithoutTenantIsForbidden() throws Exception {
-        mockMvc.perform(get("/recipient").with(SecurityMockMvcRequestPostProcessors.jwt())
+        mockMvc.perform(get("/recipient").with(jwtWithoutTenant())
                         .header(TenantFilter.HEADER, TEST_TENANT_ID.toString()))
                 .andExpect(status().isForbidden());
     }

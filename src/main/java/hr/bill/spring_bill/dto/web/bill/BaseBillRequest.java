@@ -13,6 +13,7 @@ import lombok.experimental.SuperBuilder;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
+import java.util.UUID;
 
 @SuperBuilder
 @Getter
@@ -43,4 +44,7 @@ public abstract class BaseBillRequest {
     @Schema(description = "Items (lines) of the bill")
     @NotEmpty(message = "Bill must have at least one item")
     private List<@Valid @NotNull BillItemRequest> items;
+
+    @Schema(description = "Id of the draft this bill is created from; the draft is deleted once the bill is created")
+    private UUID draftId;
 }

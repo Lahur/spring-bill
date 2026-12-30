@@ -16,3 +16,9 @@ bill:
     bank-statement-cron: "0 0 3 * * *"
     sync-lookback-weeks: 156
 
+# Keep the token and tenant entered in the API docs when the page is reloaded.
+springdoc:
+  swagger-ui:
+    persist-authorization: true
+scalar:
+  persist-auth: true

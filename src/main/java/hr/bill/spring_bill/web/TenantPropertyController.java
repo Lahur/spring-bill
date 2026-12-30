@@ -11,6 +11,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
@@ -18,6 +19,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/tenant-property")
+@PreAuthorize("hasAnyRole('ADMIN', 'ADMINISTRATION')")
 @RequiredArgsConstructor
 @Tag(name = "Tenant property", description = "Endpoints for the tenant's settings (statement mail-to, document counters)")
 public class TenantPropertyController {

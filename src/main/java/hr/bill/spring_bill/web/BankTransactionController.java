@@ -8,6 +8,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -15,6 +16,7 @@ import java.util.UUID;
 
 @RestController
 @RequestMapping("/bank-transaction")
+@PreAuthorize("hasAnyRole('ADMIN', 'ADMINISTRATION')")
 @RequiredArgsConstructor
 @Tag(name = "Bank Transaction", description = "Endpoints for bank transactions imported from bank statements")
 public class BankTransactionController {

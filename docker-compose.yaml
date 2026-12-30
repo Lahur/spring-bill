@@ -1,6 +1,6 @@
 services:
   postgres:
-    image: postgres:18.4
+    image: docker.io/library/postgres:18.4
     container_name: spring-bill-postgres
     restart: unless-stopped
     environment:
@@ -17,41 +17,58 @@ services:
       timeout: 5s
       retries: 10
 
-  vault:
-    image: hashicorp/vault:latest
-    container_name: spring-bill-vault
+  # Local S3, SQS and Cognito (https://floci.io), seeded by aws/ready.d/01-seed.py.
+  aws:
+    image: docker.io/floci/floci:2.7.0-compat
+    container_name: spring-bill-aws
     restart: unless-stopped
-    cap_add:
-      - IPC_LOCK
     environment:
-      VAULT_ADDR: http://127.0.0.1:8200
-    entrypoint: ["/bin/sh", "/vault/entrypoint.sh"]
+      AWS_DEFAULT_REGION: eu-central-1
+      FLOCI_DEFAULT_REGION: eu-central-1
+      FLOCI_STORAGE_MODE: persistent
     ports:
-      - "8200:8200"
+      - "127.0.0.1:4566:4566"
     volumes:
-      - spring-bill-vault-data:/vault/file
-      - ./vault/vault-config.hcl:/vault/config/vault-config.hcl:ro
-      - ./vault/entrypoint.sh:/vault/entrypoint.sh:ro
+      - spring-bill-aws-data:/app/data
+      - ./aws/ready.d:/etc/floci/init/ready.d:ro,z
     healthcheck:
-      test: ["CMD", "vault", "status"]
+      test: ["CMD", "python3", "-c", "import json, urllib.request as r; assert json.load(r.urlopen('http://localhost:4566/_floci/init'))['completed']['ready']"]
       interval: 5s
       timeout: 5s
       retries: 10
 
-  keycloak:
-    image: quay.io/keycloak/keycloak:26.7
-    container_name: spring-bill-keycloak
+  # Floci's web UI on http://localhost:4500
+  aws-ui:
+    image: docker.io/floci/floci-ui:0.12.0
+    container_name: spring-bill-aws-ui
     restart: unless-stopped
-    command: start-dev
     environment:
-      KC_BOOTSTRAP_ADMIN_USERNAME: admin
-      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      PORT: "4500"
+      AWS_ENDPOINT_URL: http://aws:4566
+      AWS_REGION: eu-central-1
+      AWS_DEFAULT_REGION: eu-central-1
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
     ports:
-      - "8090:8080"
+      - "127.0.0.1:4500:4500"
+
+  # Container UI on https://localhost:9443. Needs podman's API socket: systemctl --user enable --now podman.socket
+  # With Docker, set CONTAINER_SOCKET=/var/run/docker.sock.
+  portainer:
+    image: docker.io/portainer/portainer-ce:latest
+    pull_policy: always
+    container_name: spring-bill-portainer
+    restart: unless-stopped
+    # Lets the container use the socket under SELinux.
+    security_opt:
+      - label=disable
+    ports:
+      - "127.0.0.1:9443:9443"
     volumes:
-      - spring-bill-keycloak-data:/opt/keycloak/data
+      - ${CONTAINER_SOCKET:-${XDG_RUNTIME_DIR}/podman/podman.sock}:/var/run/docker.sock
+      - spring-bill-portainer-data:/data
 
 volumes:
   spring-bill-postgres-data:
-  spring-bill-vault-data:
-  spring-bill-keycloak-data:
+  spring-bill-aws-data:
+  spring-bill-portainer-data:

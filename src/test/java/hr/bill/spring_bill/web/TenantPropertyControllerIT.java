@@ -3,7 +3,6 @@ package hr.bill.spring_bill.web;
 import hr.bill.spring_bill.AbstractIntegrationTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
-import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors;
 import org.springframework.test.web.servlet.ResultActions;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -57,7 +56,7 @@ class TenantPropertyControllerIT extends AbstractIntegrationTest {
 
     @Test
     void missingTenantHeaderIsRejected() throws Exception {
-        mockMvc.perform(get(PROPERTY_URL).with(SecurityMockMvcRequestPostProcessors.jwt())).andExpect(status().isBadRequest());
+        mockMvc.perform(get(PROPERTY_URL).with(jwtWithoutTenant())).andExpect(status().isBadRequest());
     }
 
     private ResultActions putProperty(String property, String body) throws Exception {

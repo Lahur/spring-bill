@@ -10,6 +10,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -18,6 +19,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/cash-withdrawal-balance")
+@PreAuthorize("hasAnyRole('ADMIN', 'ADMINISTRATION')")
 @RequiredArgsConstructor
 @Tag(name = "Cash Withdrawal Balance", description = "Endpoints for cash withdrawal balances")
 public class CashWithdrawalBalanceController {

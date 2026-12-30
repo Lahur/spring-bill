@@ -5,6 +5,7 @@ import hr.bill.spring_bill.dto.web.bill.BillReviewResponse;
 import hr.bill.spring_bill.dto.web.bill.BillSearchParams;
 import hr.bill.spring_bill.dto.web.bill.b2b.ReportBillRequest;
 import hr.bill.spring_bill.dto.web.bill.info.BillInfoResponse;
+import hr.bill.spring_bill.service.BillDraftService;
 import hr.bill.spring_bill.service.document.F2ReportStrategy;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -13,6 +14,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -24,11 +26,14 @@ import java.util.UUID;
 
 @RestController
 @RequestMapping("/bill/f2-report")
+@PreAuthorize("hasAnyRole('ADMIN', 'ADMINISTRATION')")
 @RequiredArgsConstructor
 @Tag(name = "F2 Report Bill", description = "Endpoints for managing F2 report bills")
 public class F2ReportBillController {
 
     private final F2ReportStrategy f2ReportStrategy;
+
+    private final BillDraftService billDraftService;
 
     @GetMapping
     @Operation(summary = "Get all bills")
@@ -72,7 +77,9 @@ public class F2ReportBillController {
             }
             request.setOrderDocumentFilename(request.getOrderNumber() + ".pdf");
         }
-        return f2ReportStrategy.createBill(request);
+        BillResponse bill = f2ReportStrategy.createBill(request);
+        billDraftService.deleteUsedDraft(request.getDraftId());
+        return bill;
     }
 
     @PostMapping("/full-refresh")

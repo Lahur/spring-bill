@@ -239,9 +239,18 @@ public abstract class AbstractIntegrationTest {
         return request -> {
             request.addHeader(TenantFilter.HEADER, headerTenantId.toString());
             return SecurityMockMvcRequestPostProcessors.jwt()
-                    .jwt(jwt -> jwt.claim(UserTenantResolver.TENANT_ATTRIBUTE, userTenantId.toString()))
+                    .jwt(jwt -> jwt.claim(UserTenantResolver.TENANT_ATTRIBUTE, userTenantId.toString())
+                            .claim(CognitoGroupsConverter.GROUPS_CLAIM, List.of("ADMINISTRATION")))
+                    .authorities(new CognitoGroupsConverter())
                     .postProcessRequest(request);
         };
+    }
+
+    /** An authenticated ADMINISTRATION request with neither a tenant header nor a tenant on the user. */
+    protected static RequestPostProcessor jwtWithoutTenant() {
+        return SecurityMockMvcRequestPostProcessors.jwt()
+                .jwt(jwt -> jwt.claim(CognitoGroupsConverter.GROUPS_CLAIM, List.of("ADMINISTRATION")))
+                .authorities(new CognitoGroupsConverter());
     }
 
     /** An authenticated request in the ADMIN Cognito group, with no tenant header (the tenant API takes it from the path). */

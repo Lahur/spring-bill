@@ -5,6 +5,7 @@ import hr.bill.spring_bill.dto.web.bill.BillReviewResponse;
 import hr.bill.spring_bill.dto.web.bill.BillSearchParams;
 import hr.bill.spring_bill.dto.web.bill.b2c.F1BillRequest;
 import hr.bill.spring_bill.dto.web.bill.info.BillInfoResponse;
+import hr.bill.spring_bill.service.BillDraftService;
 import hr.bill.spring_bill.service.document.F1OutgoingStrategy;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -12,6 +13,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
@@ -19,11 +21,14 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/bill/f1")
+@PreAuthorize("hasAnyRole('ADMIN', 'ADMINISTRATION')")
 @RequiredArgsConstructor
 @Tag(name = "F1 Bill", description = "Endpoints for managing F1 bills")
 public class F1BillController {
 
     private final F1OutgoingStrategy f1OutgoingStrategy;
+
+    private final BillDraftService billDraftService;
 
     @GetMapping
     @Operation(summary = "Get all bills")
@@ -53,7 +58,9 @@ public class F1BillController {
             @ApiResponse(responseCode = "500", description = "Internal server error")
     })
     public BillResponse createBill(@RequestBody @Validated F1BillRequest request) {
-        return f1OutgoingStrategy.createBill(request);
+        BillResponse bill = f1OutgoingStrategy.createBill(request);
+        billDraftService.deleteUsedDraft(request.getDraftId());
+        return bill;
     }
 
     @PostMapping("/full-refresh")
