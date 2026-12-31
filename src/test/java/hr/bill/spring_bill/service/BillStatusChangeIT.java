@@ -109,6 +109,7 @@ class BillStatusChangeIT {
             assertThat(change.getSystemId()).isEqualTo(bill.getSystemId());
             assertThat(change.getBillType()).isEqualTo(BillType.F2_BILL);
             assertThat(change.getFullBillId()).isEqualTo("140/1/1");
+            assertThat(change.getClientName()).isEqualTo("Client");
             assertThat(change.getOldStatus()).isEqualTo(BillDocumentStatus.NaSlanju);
             assertThat(change.getNewStatus()).isEqualTo(BillDocumentStatus.Isporucen);
             assertThat(change.getChangedAt()).isBetween(
@@ -149,6 +150,8 @@ class BillStatusChangeIT {
 
         assertThat(dashboardService.getStatusChanges()).extracting(BillStatusChangeResponse::id)
                 .containsExactly(newer, older);
+        assertThat(dashboardService.getStatusChanges()).extracting(BillStatusChangeResponse::clientName)
+                .containsOnly("N/A");
     }
 
     private BillEntity saveBill(BillDocumentStatus status) {

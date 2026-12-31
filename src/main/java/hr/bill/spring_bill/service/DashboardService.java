@@ -97,6 +97,7 @@ public class DashboardService {
                         .id(change.getId())
                         .systemId(change.getSystemId())
                         .fullBillId(change.getFullBillId())
+                        .clientName(change.getClientName())
                         .billType(change.getBillType())
                         .oldStatus(change.getOldStatus())
                         .newStatus(change.getNewStatus())

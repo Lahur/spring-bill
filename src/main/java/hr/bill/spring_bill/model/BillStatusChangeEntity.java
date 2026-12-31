@@ -32,6 +32,10 @@ public class BillStatusChangeEntity extends TenantScopedEntity {
     @Column(name = "full_bill_id", nullable = false)
     private String fullBillId;
 
+    @Builder.Default
+    @Column(name = "client_name", nullable = false)
+    private String clientName = "N/A";
+
     /** Null when the bill had no status yet. */
     @Enumerated(EnumType.STRING)
     @Column(name = "old_status", length = 50)

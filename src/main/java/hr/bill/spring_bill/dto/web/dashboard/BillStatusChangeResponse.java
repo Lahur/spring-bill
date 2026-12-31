@@ -21,6 +21,9 @@ public record BillStatusChangeResponse(
         @Schema(description = "Bill number", example = "140/1/1")
         String fullBillId,
 
+        @Schema(description = "Client name, N/A for changes recorded before it was tracked", example = "Client d.o.o.")
+        String clientName,
+
         @Schema(description = "Bill type", example = "F2_BILL")
         BillType billType,
 
